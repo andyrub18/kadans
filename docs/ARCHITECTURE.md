@@ -1279,6 +1279,17 @@ because the logo is a purple clock; a break is green. Nothing was copied from an
   in `Choices` (a pill each, white until chosen), `SwitchCard`, `StepButton`, `RuleWords`. A screen takes these
   before it takes Material's `OutlinedTextField`, `FilterChip`, `OutlinedButton` or segmented buttons, which are no
   longer used. On a white card or in a dialog a pill is the page's colour instead (`onCard`), or it would not show.
+- **A form's button is never grey** (2026-12-04). A closed tester stood before a greyed "Create" without seeing the
+  empty date it waited for: a grey button says nothing of why. `FormActions` takes `ready` and `onNotReady`: pressed
+  too soon, the form counts the press (a `nudge`) and marks what it lacks under its field, in red, in the order it
+  shows it (`Missing`, its sentence in `FormStrings`), and `Modifier.askedFor` brings the first into sight (and gives
+  a text field the keyboard). Only what says nothing by itself is marked: an empty title or name, an amount, an
+  account, a repeat's count or last day; what is already said in red ("already passed", "never falls") is not
+  repeated, and when only such a reason is left, `SomethingAbove` says so over the button. The marks follow the
+  fields as they are filled. The pure part is each form's own (`CreateTodoViewModel.missing`, `EditTodoUiState.missing`,
+  `BudgetAddUiState.missing`, `CreateTodoUiState.endMissing` for a rule's end) and is tested. A new todo opens on a
+  date and a time (the next whole hour, or 9:00 the next morning at night: `CreateTodoViewModel.defaultStart`), so a
+  title is all it needs.
 - **Home says how the day is going.** A ring and "2 of 4 done" with what comes next (`home/TodayProgress`, pure),
   over the day's todos, each with a circle that marks it done, the done ones struck through and kept in the count.
   Two things that took: the circle waits five seconds before it sends, with "Undo" on the snackbar (`home/Ticks`),
@@ -1661,6 +1672,13 @@ panel), so CI needs no desktop.
   session ends the phase under way, so the focus it holds counts.
 - A cycle has 1 to 24 phases of 1 to 240 minutes (`PomodoroTemplate.MaxPhases`, `MaxPhaseMinutes`). The editor
   builds the classic one from four numbers: focus, short break, rounds, long break.
+- A todo gets its cycle where it is made or edited (2026-12-04): "Work on it in focus sessions" in the create and edit
+  forms (`todos/FocusChooser`), the person's cycles as pills, the newest first and chosen. Before, only the todo's page
+  gave one, after saving, and a closed tester never found it. The API always took `pomodoroTemplateId` on creation;
+  the form now sends it. Someone with no cycle sees the classic one, which the button makes just before the todo
+  (`pomodoro/DefaultCycle`, the same cycle a session started on a todo without one takes). Off in the edit form, the
+  todo loses its cycle. A todo with a cycle has "Start focus" on its reminder from the first one (above: "A
+  reminder's buttons"); the todo's page still changes it.
 - Run state changes are broadcast over SignalR so phone and desktop stay in sync.
 - A session is for an occurrence (`PomodoroRun.OccurrenceId`, set null if that row goes): the one a reminder's "Start
   focus" named, else a one-time todo's, else the pending one nearest the start within 12 hours either side

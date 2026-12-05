@@ -1167,6 +1167,26 @@ installing on real devices second, hosting last.
         installers, the Store's `.msix`, `latest.json`), and the published `.msix` names `en-us`, `fr-fr` and
         `es-419`. Left to the owner: the Partner Center submission and Play's promotion of code 5 to the closed
         test (OWNER-CHECKLIST → v1.3.0, steps 4 and 5).
+- [ ] The closed test's second round (2026-12-04), four remarks:
+      - [x] The new-todo form: the date was easy to miss, and "Create" stayed grey without saying why. A new todo
+        now opens on a date and a time (the next whole hour, or 9:00 the next morning at night), and no form's button
+        is grey any more: pressed too soon, it marks what is missing under its field and brings it into sight (the
+        todo forms, a budget movement, a cycle; ARCHITECTURE → "The look", "A form's button is never grey").
+      - [x] A focus cycle chosen where the todo is made: "Work on it in focus sessions" in the create and edit forms,
+        the person's cycles as pills (the classic one made at "Create" for someone with none); the todo's page still
+        changes it (ARCHITECTURE → "Pomodoro"). The API already took the cycle; nothing changed on the server.
+      - [ ] Budget slow to appear with no data: its screen waited for six requests, one after another, at every
+        visit. Built on its own branch and pull request (`phase-8/budget-overview`, its entry under "Fixed along the
+        way"): ticked here when it is merged.
+      - [ ] "Import a statement" reads confusingly: too technical for most people, in the owner's reading. Set aside
+        for now (the owner, 2026-12-04: no better wording in view yet). Seen meanwhile, for when it comes back:
+        "account" means the Kadans account and a budget account one line apart, four file formats open the first
+        sentence, and "lines", "movements" and "booked" name one thing.
+      Checked for the first two: the app's tests (605, among them `TodoFormStartAndFocusTests`) and the iPhone's
+      metadata compile; the forms drawn offscreen at 360 dp in French (light) and Spanish (dark), and at a computer's
+      width: opened on a date, a press without a title, the cycles, the edit form with the todo's cycle, a movement
+      without an amount. Not checked: on a phone, Kreyòl's reading, a reminder's "Start focus" for a todo made with a
+      cycle (the server's, unchanged).
 
 Nice-to-have hardening
 

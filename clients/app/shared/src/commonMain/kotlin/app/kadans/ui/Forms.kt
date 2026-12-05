@@ -30,11 +30,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -97,14 +103,20 @@ fun FormColumns(first: @Composable ColumnScope.() -> Unit, second: @Composable C
     }
 }
 
-/** A form's end: "Cancel" and the button that saves, which fills a phone's width and stands on the right of a wide one. */
+/**
+ * A form's end: "Cancel" and the button that saves, which fills a phone's width and stands on the right of a wide one.
+ * The button is never greyed out: pressed before the form is [ready], it calls [onNotReady], where the form marks what
+ * is missing and brings the first of it into sight ([askedFor]). A grey button says nothing of why, and a closed tester
+ * stood before one without seeing the date it waited for.
+ */
 @Composable
 fun FormActions(
     wide: Boolean,
     confirm: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
-    enabled: Boolean,
+    ready: Boolean,
+    onNotReady: () -> Unit,
     busy: Boolean = false,
 ) {
     val s = LocalStrings.current
@@ -114,7 +126,46 @@ fun FormActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = onCancel) { Text(s.cancel) }
-        BigButton(confirm, onConfirm, if (wide) Modifier.widthIn(min = 200.dp) else Modifier.weight(1f), enabled = enabled, busy = busy)
+        BigButton(
+            confirm,
+            onClick = { if (ready) onConfirm() else onNotReady() },
+            modifier = if (wide) Modifier.widthIn(min = 200.dp) else Modifier.weight(1f),
+            busy = busy,
+        )
+    }
+}
+
+/**
+ * What a form asks for when its button was pressed too soon: the fields that would otherwise say nothing (a field
+ * whose problem already shows in red, "already passed", needs no second word). In the order the forms show them.
+ */
+enum class Missing { Title, Name, Amount, Account, Destination, Received, Date, Count, LastDay, LastDayOutside }
+
+/**
+ * Put on a field a form may ask for. Each press of the form's button with something missing ([nudge] counts them)
+ * brings this field into sight when it is the [first] one missing, and gives it the keyboard when it is typed into
+ * ([focus], the same requester the field's own `focusRequester` would take).
+ */
+@Composable
+fun Modifier.askedFor(nudge: Int, first: Boolean, focus: FocusRequester? = null): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(nudge) {
+        if (nudge > 0 && first) {
+            focus?.requestFocus()
+            requester.bringIntoView()
+        }
+    }
+    return bringIntoViewRequester(requester).then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+}
+
+/**
+ * The line over a form's button after a press with nothing [Missing] to mark: what stops it already says so in red
+ * somewhere above ("already passed", "the same minutes"), maybe out of sight. A press never goes unanswered.
+ */
+@Composable
+fun SomethingAbove(nudge: Int, ready: Boolean, marked: Boolean) {
+    if (nudge > 0 && !ready && !marked) {
+        Text(LocalStrings.current.form.somethingAbove, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
 }
 

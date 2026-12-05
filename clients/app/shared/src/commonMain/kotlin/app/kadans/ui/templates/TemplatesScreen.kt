@@ -16,6 +16,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import app.kadans.ui.KadansField
+import app.kadans.ui.Missing
+import app.kadans.ui.SomethingAbove
+import app.kadans.ui.askedFor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import app.kadans.api.model.CreatePomodoroPhase
 import app.kadans.api.model.PomodoroPhaseType
@@ -44,6 +48,8 @@ import app.kadans.i18n.LocalStrings
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 /** The Pomodoro cycles, the other side of the Focus destination (FocusScreen); a cycle opens in place to edit. */
@@ -113,13 +119,19 @@ private fun TemplateList(
 @Composable
 private fun TemplateEditor(editing: TemplateEditorState, viewModel: TemplatesViewModel) {
     val s = LocalStrings.current
+    // Presses of "Save" with no name: the name field says so (phases out of bounds say it under them already).
+    var nudge by rememberSaveable { mutableIntStateOf(0) }
+    val nameMissing = nudge > 0 && editing.name.isBlank()
+    val nameFocus = remember { FocusRequester() }
     FormPage(if (editing.id == null) s.newCycle else s.editCycle, onClose = viewModel::closeEditor) { wide ->
         KadansField(
             value = editing.name,
             onValueChange = { v -> viewModel.updateEditor { it.copy(name = v) } },
             label = { Text(s.nameLabel) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            isError = nameMissing,
+            supportingText = if (nameMissing) ({ Text(s.form.of(Missing.Name)) }) else null,
+            modifier = Modifier.fillMaxWidth().askedFor(nudge, nameMissing, nameFocus),
         )
 
         ClassicCycleBuilder { phases -> viewModel.updateEditor { it.copy(phases = phases) } }
@@ -175,12 +187,14 @@ private fun TemplateEditor(editing: TemplateEditorState, viewModel: TemplatesVie
         if (editing.error != null || editing.errorCode != null) {
             Text(s.errorFor(editing.errorCode, editing.error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
+        SomethingAbove(nudge, editing.canSave, marked = nameMissing)
         FormActions(
             wide = wide,
             confirm = s.save,
             onConfirm = viewModel::save,
             onCancel = viewModel::closeEditor,
-            enabled = editing.canSave,
+            ready = editing.canSave,
+            onNotReady = { nudge++ },
             busy = editing.isSaving,
         )
         if (editing.id != null) {

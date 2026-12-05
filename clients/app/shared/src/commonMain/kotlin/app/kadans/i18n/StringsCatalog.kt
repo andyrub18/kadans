@@ -4,6 +4,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import app.kadans.api.model.Frequency
 import app.kadans.api.model.OccurrenceStatus
 import app.kadans.api.model.TaskStatus
+import app.kadans.ui.Missing
 
 /**
  * Strings of one feature area. The flat [StringsCatalog] is nearly full: the JVM allows 255
@@ -126,6 +127,10 @@ data class TodoFormStrings(
     val oneDayBefore: String,
     /** `%d` = days. */
     val daysBeforeFormat: String,
+    /** The switch that gives a todo a focus cycle as it is made (the todo's page and the edit form change it). */
+    val focusSessions: String,
+    /** Under the cycles: what a cycle changes from the first reminder on. Quotes the reminder's own button. */
+    val focusHint: String,
 ) {
     /** "At the start", "15 min before", "1 h before", "1 day before", "2 days before". */
     fun reminderLead(minutes: Int): String = when {
@@ -133,6 +138,38 @@ data class TodoFormStrings(
         minutes % (24 * 60) == 0 -> (minutes / (24 * 60)).let { if (it == 1) oneDayBefore else daysBeforeFormat.replace("%d", "$it") }
         minutes % 60 == 0 -> hoursBeforeFormat.replace("%d", "${minutes / 60}")
         else -> minutesBeforeFormat.replace("%d", "$minutes")
+    }
+}
+
+/**
+ * What a form says when its button is pressed with something missing (`ui/Forms.kt`, `FormActions`): under the field
+ * it asks for, or over the button when the reason is said in red elsewhere. A feature group.
+ */
+data class FormStrings(
+    val needsTitle: String,
+    val needsName: String,
+    val needsAmount: String,
+    val needsAccount: String,
+    val needsDestination: String,
+    val needsReceived: String,
+    val needsDate: String,
+    val needsCount: String,
+    val needsLastDay: String,
+    /** The last day comes before the first time, or more than ten years after it. */
+    val lastDayOutside: String,
+    val somethingAbove: String,
+) {
+    fun of(missing: Missing): String = when (missing) {
+        Missing.Title -> needsTitle
+        Missing.Name -> needsName
+        Missing.Amount -> needsAmount
+        Missing.Account -> needsAccount
+        Missing.Destination -> needsDestination
+        Missing.Received -> needsReceived
+        Missing.Date -> needsDate
+        Missing.Count -> needsCount
+        Missing.LastDay -> needsLastDay
+        Missing.LastDayOutside -> lastDayOutside
     }
 }
 
@@ -907,6 +944,7 @@ data class StringsCatalog(
     val account: AccountStrings,
     val timeZone: TimeZoneStrings,
     val todoForm: TodoFormStrings,
+    val form: FormStrings,
     val repeat: RepeatStrings,
     val pomodoro: PomodoroStrings,
     val deletion: DeletionStrings,

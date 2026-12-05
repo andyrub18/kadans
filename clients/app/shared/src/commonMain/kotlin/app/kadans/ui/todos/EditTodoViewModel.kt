@@ -4,9 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kadans.api.KadansApi
 import app.kadans.api.KadansApiException
+import app.kadans.api.model.PomodoroTemplateResponse
 import app.kadans.api.model.TodoOccurrenceResponse
 import app.kadans.api.model.TodoResponse
 import app.kadans.api.model.UpdateTodo
+import app.kadans.ui.Missing
+import app.kadans.ui.pomodoro.DefaultCycle
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -38,12 +42,25 @@ data class EditTodoUiState(
      * misconfigured clock) moves nothing. A new todo takes the device's.
      */
     val ruleZone: TimeZone = TimeZone.currentSystemDefault(),
+    /** Worked on in focus sessions: it has a cycle, which [cycleId] names (null: the default one, made at "Save"). */
+    val focus: Boolean = false,
+    val cycleId: String? = null,
+    /** The person's cycles, newest first; empty when they have none or the list did not load. */
+    val cycles: List<PomodoroTemplateResponse> = emptyList(),
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val error: String? = null,
     val errorCode: String? = null,
 ) {
     val canSave: Boolean get() = todo != null && title.isNotBlank() && !isSaving && (!ruleChanged || rule?.ruleValid == true)
+
+    /** The cycle the form shows as chosen: the todo's own, else the first one the person has. */
+    val shownCycleId: String? get() = cycleId ?: cycles.firstOrNull()?.id
+
+    /** What "Save" asks for when pressed too soon: the title, and a changed rule's date and end. */
+    fun missing(now: Instant): List<Missing> =
+        listOfNotNull(Missing.Title.takeIf { title.isBlank() }) +
+            (rule?.takeIf { ruleChanged }?.let { CreateTodoViewModel.ruleMissing(it, ruleZone, now) } ?: emptyList())
 }
 
 class EditTodoViewModel(private val api: KadansApi, private val todoId: String) : ViewModel() {
@@ -63,8 +80,19 @@ class EditTodoViewModel(private val api: KadansApi, private val todoId: String) 
                     val now = Clock.System.now()
                     RuleDraft.of(it, firstOn(api.todos.occurrences(todoId, pageSize = 20), now, zone))
                 }
+                // The cycles to choose from; without them the todo's own cycle stays as it is.
+                val cycles = try {
+                    api.pomodoro.templates()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 _state.value = EditTodoUiState(
                     todo = todo,
+                    focus = todo.pomodoroTemplateId != null,
+                    cycleId = todo.pomodoroTemplateId,
+                    cycles = cycles,
                     title = todo.title,
                     description = todo.description,
                     notify = todo.notificationEnabled,
@@ -95,21 +123,24 @@ class EditTodoViewModel(private val api: KadansApi, private val todoId: String) 
 
     fun save() {
         val current = _state.value
-        val todo = current.todo ?: return
+        if (current.todo == null) return
         val now = Clock.System.now()
         val rule = current.rule?.takeIf { current.ruleChanged }
         if (rule != null && !CreateTodoViewModel.ruleReady(rule, current.ruleZone, now)) return
         _state.value = current.copy(isSaving = true, error = null, errorCode = null)
         viewModelScope.launch {
             try {
+                // Turned off, the todo loses its cycle; turned on without one picked, it takes the default.
+                val cycle = if (!current.focus) null else current.shownCycleId ?: DefaultCycle.of(api, current.cycles).also { made ->
+                    _state.value = _state.value.copy(cycles = _state.value.cycles.ifEmpty { listOf(made) })
+                }.id
                 api.todos.update(
                     todoId,
                     UpdateTodo(
                         title = current.title.trim(),
                         description = current.description.trim(),
                         notificationEnabled = current.notify,
-                        // Not editable here; resent so the update doesn't clear it.
-                        pomodoroTemplateId = todo.pomodoroTemplateId,
+                        pomodoroTemplateId = cycle,
                         // A changed rule replaces the stored one from its first moment; the server keeps every occurrence
                         // someone moved, completed or annotated, and regenerates the rest.
                         recurrenceRule = rule?.let { CreateTodoViewModel.buildRecurring(it, current.ruleZone, now).recurrenceRule },

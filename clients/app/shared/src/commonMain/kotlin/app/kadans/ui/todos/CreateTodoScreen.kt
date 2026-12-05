@@ -11,11 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import app.kadans.api.TodosApi
@@ -27,6 +30,9 @@ import app.kadans.ui.FormActions
 import app.kadans.ui.FormColumns
 import app.kadans.ui.FormPage
 import app.kadans.ui.KadansField
+import app.kadans.ui.Missing
+import app.kadans.ui.SomethingAbove
+import app.kadans.ui.askedFor
 import app.kadans.ui.Segmented
 import app.kadans.ui.SwitchCard
 import org.koin.compose.koinInject
@@ -72,15 +78,25 @@ fun CreateTodoScreen(
         }
     }
 
+    // Presses of "Create" with something missing: from the first one, what is missing is marked as long as it is.
+    var nudge by rememberSaveable { mutableIntStateOf(0) }
+    val zone = TimeZone.currentSystemDefault()
+    val now = Clock.System.now()
+    val shown = if (nudge > 0) CreateTodoViewModel.missing(state, zone, now) else emptyList()
+    val titleFocus = remember { FocusRequester() }
+
     FormPage(s.newTodo, onBack) { wide ->
-        // What it is and whether it reminds on one side, when it happens on the other; a phone reads them in order.
+        // What it is, whether it reminds and is worked on in focus on one side, when it happens on the other; a phone
+        // reads them in order.
         val what: @Composable ColumnScope.() -> Unit = {
             KadansField(
                 value = state.title,
                 onValueChange = { v -> viewModel.update { it.copy(title = SharedText.within(v, TodosApi.TITLE_LENGTH)) } },
                 label = { Text(s.titleLabel) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                isError = Missing.Title in shown,
+                supportingText = if (Missing.Title in shown) ({ Text(s.form.needsTitle) }) else null,
+                modifier = Modifier.fillMaxWidth().askedFor(nudge, shown.firstOrNull() == Missing.Title, titleFocus),
             )
             KadansField(
                 value = state.description,
@@ -97,31 +113,43 @@ fun CreateTodoScreen(
                 name = { if (it == TodoMode.OneTime) s.oneTime else s.recurring },
                 onSelect = { mode -> viewModel.update { it.copy(mode = mode) } },
             )
-            WhenSection(state, viewModel::update)
+            WhenSection(state, viewModel::update, shown = shown, nudge = nudge)
         }
         val reminder: @Composable ColumnScope.() -> Unit = {
             SwitchCard(s.remindMe, state.notify, onChange = { v -> viewModel.update { it.copy(notify = v) } }) {
                 ReminderLeadChooser(selected = state.notifyBefore, onSelect = { v -> viewModel.update { it.copy(notifyBefore = v) } }, onCard = true)
             }
         }
+        val focus: @Composable ColumnScope.() -> Unit = {
+            FocusChooser(
+                on = state.focus,
+                cycles = state.cycles,
+                selected = state.shownCycleId,
+                onToggle = { v -> viewModel.update { it.copy(focus = v) } },
+                onSelect = { id -> viewModel.update { it.copy(cycleId = id) } },
+            )
+        }
         if (wide) {
-            FormColumns(first = { what(); reminder() }, second = whenItIs)
+            FormColumns(first = { what(); reminder(); focus() }, second = whenItIs)
         } else {
             what()
             whenItIs()
             reminder()
+            focus()
         }
 
         if (state.error != null || state.errorCode != null) {
             Text(s.errorFor(state.errorCode, state.error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        val ready = state.canSubmit && CreateTodoViewModel.ruleReady(state, TimeZone.currentSystemDefault(), Clock.System.now())
+        val ready = state.canSubmit && CreateTodoViewModel.ruleReady(state, zone, now)
+        SomethingAbove(nudge, ready, marked = shown.isNotEmpty())
         FormActions(
             wide = wide,
             confirm = s.create,
             onConfirm = { permission.beforeSaving(state.notify, viewModel::submit) },
             onCancel = onBack,
-            enabled = ready,
+            ready = ready,
+            onNotReady = { nudge++ },
             busy = state.isLoading,
         )
     }

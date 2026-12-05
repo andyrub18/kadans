@@ -10,8 +10,11 @@ import app.kadans.api.model.CreateOneTimeTodo
 import app.kadans.api.model.CreateRecurrenceRule
 import app.kadans.api.model.CreateRecurringTodo
 import app.kadans.api.model.Frequency
+import app.kadans.api.model.PomodoroTemplateResponse
 import app.kadans.i18n.StringsCatalog
+import app.kadans.ui.Missing
 import app.kadans.ui.mondayFirstDays
+import app.kadans.ui.pomodoro.DefaultCycle
 import app.kadans.ui.toApi
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -24,6 +27,8 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -72,10 +77,18 @@ data class CreateTodoUiState(
     val dayKind: DayKind? = null,
     /** Yearly: 1–12. None picked = the date's own month. */
     val months: Set<Int> = emptySet(),
+    /** Worked on in focus sessions: the todo is made with a cycle, and its reminder offers "Start focus". */
+    val focus: Boolean = false,
+    /** The cycle picked; null = the first of [cycles], or with none the classic one, made at "Create" ([DefaultCycle]). */
+    val cycleId: String? = null,
+    /** The person's cycles, newest first (as the server lists them); empty until loaded, or for someone with none. */
+    val cycles: List<PomodoroTemplateResponse> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
     val errorCode: String? = null,
 ) {
+    /** The cycle the form shows as chosen: the one picked, else the first one the person has. */
+    val shownCycleId: String? get() = cycleId ?: cycles.firstOrNull()?.id
     val timesShareMinute: Boolean get() = times.map { it.minute }.distinct().size <= 1
 
     /** The days a weekly rule repeats on, as the day picker shows them: the ones picked, else the first date's. */
@@ -158,6 +171,21 @@ data class CreateTodoUiState(
             }
         }
 
+    /**
+     * What the rule's end lacks, said under its field once the form's button was pressed: no count, no last day, or a
+     * last day out of reach. A count above the limit says so by itself ([countTooHigh]).
+     */
+    val endMissing: Missing?
+        get() = if (mode != TodoMode.Recurring) null else when (endMode) {
+            EndMode.Never -> null
+            EndMode.AfterCount -> if ((count ?: 0) < 1) Missing.Count else null
+            EndMode.OnDate -> when {
+                untilDate == null -> Missing.LastDay
+                !endValid -> Missing.LastDayOutside
+                else -> null
+            }
+        }
+
     /** The wall-clock time the rule ends at on [untilDate]. */
     val untilClock: LocalTime get() = untilTime ?: END_OF_DAY
 
@@ -169,13 +197,39 @@ data class CreateTodoUiState(
     val canSubmit: Boolean get() = title.isNotBlank() && ruleValid && !isLoading
 }
 
-/** [draft]: a title and a description to start from (a text another app shared); the person changes them as any other. */
-class CreateTodoViewModel(private val api: KadansApi, draft: TodoDraft? = null) : ViewModel() {
-    private val _state = MutableStateFlow(CreateTodoUiState(title = draft?.title.orEmpty(), description = draft?.description.orEmpty()))
+/**
+ * [draft]: a title and a description to start from (a text another app shared); the person changes them as any other.
+ * The form opens on a date and a time already ([defaultStart] of [now] in [zone]): a title is all it needs.
+ */
+class CreateTodoViewModel(
+    private val api: KadansApi,
+    draft: TodoDraft? = null,
+    now: Instant = Clock.System.now(),
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+) : ViewModel() {
+    private val _state = MutableStateFlow(
+        defaultStart(now, zone).let { start ->
+            CreateTodoUiState(title = draft?.title.orEmpty(), description = draft?.description.orEmpty(), date = start.date, time = start.time)
+        },
+    )
     val state: StateFlow<CreateTodoUiState> = _state.asStateFlow()
 
     private val _created = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val created: SharedFlow<String> = _created.asSharedFlow()
+
+    init {
+        // The cycles to choose from, should the person turn on focus sessions; without them the classic one is offered.
+        viewModelScope.launch {
+            try {
+                val cycles = api.pomodoro.templates()
+                _state.update { it.copy(cycles = cycles) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Offline: the form still works, and "Create" asks for the cycle again (DefaultCycle).
+            }
+        }
+    }
 
     fun update(transform: (CreateTodoUiState) -> CreateTodoUiState) =
         _state.update { transform(it).copy(error = null, errorCode = null) }
@@ -188,9 +242,13 @@ class CreateTodoViewModel(private val api: KadansApi, draft: TodoDraft? = null) 
         viewModelScope.launch {
             try {
                 val timeZone = TimeZone.currentSystemDefault()
+                // A cycle made here is kept in the form: a second press after a failed save does not make another.
+                val cycle = if (!current.focus) null else current.shownCycleId ?: DefaultCycle.of(api, current.cycles).also { made ->
+                    _state.update { it.copy(cycles = it.cycles.ifEmpty { listOf(made) }) }
+                }.id
                 val todo = when (current.mode) {
-                    TodoMode.OneTime -> api.todos.createOneTime(buildOneTime(current, timeZone))
-                    TodoMode.Recurring -> api.todos.createRecurring(buildRecurring(current, timeZone))
+                    TodoMode.OneTime -> api.todos.createOneTime(buildOneTime(current, timeZone, cycle = cycle))
+                    TodoMode.Recurring -> api.todos.createRecurring(buildRecurring(current, timeZone, cycle = cycle))
                 }
                 _state.update { it.copy(isLoading = false) }
                 _created.emit(todo.id)
@@ -204,6 +262,46 @@ class CreateTodoViewModel(private val api: KadansApi, draft: TodoDraft? = null) 
     }
 
     internal companion object {
+        /** The hours a new todo may open on: the next whole hour inside them, else 9:00 the next morning. */
+        private val DAYTIME = 7..21
+        private val MORNING = LocalTime(9, 0)
+
+        /**
+         * Where a new todo's date and time start: the next whole hour (14:20 gives 15:00), or 9:00 the next morning when
+         * that hour falls at night (from 21:00 on, and before 7:00). Always ahead of [now]; the person changes it as they
+         * like. An empty date left "Create" grey without a word, and a closed tester never saw why.
+         */
+        fun defaultStart(now: Instant, zone: TimeZone): LocalDateTime {
+            val local = now.toLocalDateTime(zone)
+            val nextHour = if (local.hour == 23) LocalDateTime(local.date.plus(1, DateTimeUnit.DAY), LocalTime(0, 0))
+            else LocalDateTime(local.date, LocalTime(local.hour + 1, 0))
+            return when {
+                nextHour.hour in DAYTIME -> nextHour
+                nextHour.hour < DAYTIME.first -> LocalDateTime(nextHour.date, MORNING)
+                else -> LocalDateTime(nextHour.date.plus(1, DateTimeUnit.DAY), MORNING)
+            }
+        }
+
+        /**
+         * What the date and rule lack, said under their fields once the button was pressed: no date, or an end the rule
+         * cannot reach (no count, no last day, a last day before the first time). What already shows in red ("already
+         * passed", "never falls", the same minutes) is not repeated.
+         */
+        fun ruleMissing(state: CreateTodoUiState, timeZone: TimeZone, now: Instant): List<Missing> = buildList {
+            if (state.date == null) add(Missing.Date)
+            val end = state.endMissing ?: run {
+                // The first time can move past the date picked (today's times gone): an end before it reaches nothing.
+                val until = state.untilDate?.takeIf { state.mode == TodoMode.Recurring && state.endMode == EndMode.OnDate }
+                val start = firstStart(state, timeZone, now)
+                if (until != null && start != null && LocalDateTime(until, state.untilClock) < start) Missing.LastDayOutside else null
+            }
+            if (end != null) add(end)
+        }
+
+        /** What the create form lacks, in the order it shows it: the title, then the date and the rule's end. */
+        fun missing(state: CreateTodoUiState, timeZone: TimeZone, now: Instant): List<Missing> =
+            listOfNotNull(Missing.Title.takeIf { state.title.isBlank() }) + ruleMissing(state, timeZone, now)
+
         /** Every 5 minutes at most; every other frequency starts at 1. */
         fun minInterval(frequency: Frequency): Int = if (frequency == Frequency.Minutely) 5 else 1
 
@@ -316,15 +414,22 @@ class CreateTodoViewModel(private val api: KadansApi, draft: TodoDraft? = null) 
             return RuleSummary.describe(buildRecurring(complete, timeZone, now).recurrenceRule, s, clock)
         }
 
-        fun buildOneTime(state: CreateTodoUiState, timeZone: TimeZone, now: Instant = Clock.System.now()) = CreateOneTimeTodo(
+        /** [cycle]: the focus cycle the todo is made with, null for none. */
+        fun buildOneTime(state: CreateTodoUiState, timeZone: TimeZone, now: Instant = Clock.System.now(), cycle: String? = null) = CreateOneTimeTodo(
             title = state.title.trim(),
             description = state.description.trim(),
             notificationEnabled = state.notify,
             notifyBeforeInMinutes = state.notifyBefore,
             dueDate = startInstant(state, timeZone, now),
+            pomodoroTemplateId = cycle,
         )
 
-        fun buildRecurring(state: CreateTodoUiState, timeZone: TimeZone, now: Instant = Clock.System.now()): CreateRecurringTodo {
+        fun buildRecurring(
+            state: CreateTodoUiState,
+            timeZone: TimeZone,
+            now: Instant = Clock.System.now(),
+            cycle: String? = null,
+        ): CreateRecurringTodo {
             // "3 times a day": RRULE's BYHOUR×BYMINUTE is a cross product, so the UI keeps
             // all times on the same minute and we send the hour list once.
             val severalTimes = state.frequency in SEVERAL_TIMES && state.times.size > 1
@@ -334,6 +439,7 @@ class CreateTodoViewModel(private val api: KadansApi, draft: TodoDraft? = null) 
                 description = state.description.trim(),
                 notificationEnabled = state.notify,
                 notifyBeforeInMinutes = state.notifyBefore,
+                pomodoroTemplateId = cycle,
                 recurrenceRule = CreateRecurrenceRule(
                     frequency = days.frequency,
                     startDate = startInstant(state, timeZone, now),

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import app.kadans.i18n.StringsCatalog
+import app.kadans.ui.Missing
 import app.kadans.ui.todos.CreateTodoUiState
 import app.kadans.ui.todos.CreateTodoViewModel
 import app.kadans.ui.todos.END_OF_DAY
@@ -119,6 +120,21 @@ data class BudgetAddUiState(
     /** The rule can go: an end the server takes, a day it falls on, and a start within the year. */
     val ruleValid: Boolean
         get() = rule.let { it.endValid && !it.neverFalls && !it.severalMonthsNeedEveryYear } && !startTooOld
+
+    /**
+     * What "Create" or "Save" asks for when pressed too soon, in the order a phone shows it: the amount (and the amount
+     * received in another currency), the account, where a transfer goes, a repeat's end. A start more than a year ago
+     * and a rule that never falls say so in red by themselves.
+     */
+    val missing: List<Missing>
+        get() = buildList {
+            if ((amount ?: 0.0) <= 0.0) add(Missing.Amount)
+            if (crossCurrency && (received ?: 0.0) <= 0.0) add(Missing.Received)
+            if (account == null) add(Missing.Account)
+            // With no other account, the form already says a transfer needs two.
+            if (kind == BudgetTransactionKind.Transfer && transferAccount == null && accounts.any { it.id != accountId }) add(Missing.Destination)
+            if (repeating) rule.endMissing?.let(::add)
+        }
 
     val canSubmit: Boolean
         get() = !isSaving && account != null && (amount ?: 0.0) > 0.0 &&

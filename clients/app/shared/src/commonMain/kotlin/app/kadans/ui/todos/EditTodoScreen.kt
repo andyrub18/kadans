@@ -13,8 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import app.kadans.api.TodosApi
 import app.kadans.share.SharedText
@@ -24,6 +29,9 @@ import app.kadans.ui.FormColumns
 import app.kadans.ui.FormGap
 import app.kadans.ui.FormPage
 import app.kadans.ui.KadansField
+import app.kadans.ui.Missing
+import app.kadans.ui.SomethingAbove
+import app.kadans.ui.askedFor
 import app.kadans.ui.SwitchCard
 import kotlin.time.Clock
 import org.koin.compose.viewmodel.koinViewModel
@@ -51,6 +59,12 @@ fun EditTodoScreen(
         return
     }
 
+    // Presses of "Save" with something missing: from the first one, what is missing is marked as long as it is.
+    var nudge by rememberSaveable { mutableIntStateOf(0) }
+    val now = Clock.System.now()
+    val shown = if (nudge > 0) state.missing(now) else emptyList()
+    val titleFocus = remember { FocusRequester() }
+
     FormPage(s.editTodo, onBack) { wide ->
         val what: @Composable ColumnScope.() -> Unit = {
             KadansField(
@@ -58,7 +72,9 @@ fun EditTodoScreen(
                 onValueChange = { v -> viewModel.update { it.copy(title = SharedText.within(v, TodosApi.TITLE_LENGTH)) } },
                 label = { Text(s.titleLabel) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                isError = Missing.Title in shown,
+                supportingText = if (Missing.Title in shown) ({ Text(s.form.needsTitle) }) else null,
+                modifier = Modifier.fillMaxWidth().askedFor(nudge, shown.firstOrNull() == Missing.Title, titleFocus),
             )
             KadansField(
                 value = state.description,
@@ -76,6 +92,13 @@ fun EditTodoScreen(
                     onCard = true,
                 )
             }
+            FocusChooser(
+                on = state.focus,
+                cycles = state.cycles,
+                selected = state.shownCycleId,
+                onToggle = { v -> viewModel.update { it.copy(focus = v) } },
+                onSelect = { id -> viewModel.update { it.copy(cycleId = id) } },
+            )
         }
         // A recurring todo's rule, as the create form shows it, from the next occurrence on. Left alone, it is not sent.
         val rule = state.rule
@@ -84,7 +107,7 @@ fun EditTodoScreen(
                 if (!state.ruleWorded) {
                     Text(s.repeat.madeElsewhere, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                WhenSection(rule, viewModel::updateRule, zone = state.ruleZone)
+                WhenSection(rule, viewModel::updateRule, zone = state.ruleZone, shown = shown, nudge = nudge)
                 if (state.ruleChanged) {
                     Text(s.repeat.editKeepsTouched, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -105,14 +128,17 @@ fun EditTodoScreen(
             Text(s.errorFor(state.errorCode, state.error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         val ruleReady = !state.ruleChanged || state.rule?.let {
-            CreateTodoViewModel.ruleReady(it, state.ruleZone, Clock.System.now())
+            CreateTodoViewModel.ruleReady(it, state.ruleZone, now)
         } == true
+        val ready = state.canSave && ruleReady
+        SomethingAbove(nudge, ready, marked = shown.isNotEmpty())
         FormActions(
             wide = wide,
             confirm = s.saveChanges,
             onConfirm = { permission.beforeSaving(state.notify, viewModel::save) },
             onCancel = onBack,
-            enabled = state.canSave && ruleReady,
+            ready = ready,
+            onNotReady = { nudge++ },
             busy = state.isSaving,
         )
     }

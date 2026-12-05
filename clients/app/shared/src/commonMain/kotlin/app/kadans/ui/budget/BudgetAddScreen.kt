@@ -1,5 +1,8 @@
 package app.kadans.ui.budget
 
+import app.kadans.ui.Missing
+import app.kadans.ui.SomethingAbove
+import app.kadans.ui.askedFor
 import app.kadans.ui.BigButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +29,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -103,6 +110,17 @@ fun BudgetAddScreen(
     fun accountLabel(account: AccountResponse) =
         account.name + " · " + account.currency.name.uppercase() + (if (account.isArchived) " · " + s.movements.archived else "")
 
+    // Presses of the button with something missing: from the first one, what is missing is marked as long as it is.
+    var nudge by rememberSaveable { mutableIntStateOf(0) }
+    val shown = if (nudge > 0) state.missing else emptyList()
+    val amountFocus = remember { FocusRequester() }
+    val receivedFocus = remember { FocusRequester() }
+
+    @Composable
+    fun Asked(missing: Missing) {
+        if (missing in shown) Text(s.form.of(missing), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    }
+
     FormPage(if (state.editing) s.movements.editTitle else s.addTransaction, onBack) { wide ->
         // What it is and how much, the accounts and the category, the day and a note, whether it repeats: a phone reads
         // them in that order, a wide window puts the choices and the rule on the right.
@@ -128,6 +146,9 @@ fun BudgetAddScreen(
                 onChange = { v -> viewModel.update { it.copy(amountText = amountInput(v)) } },
                 label = s.amountLabel,
                 currency = state.account?.currency?.name?.uppercase(),
+                error = s.form.needsAmount.takeIf { Missing.Amount in shown },
+                focus = amountFocus,
+                modifier = Modifier.askedFor(nudge, shown.firstOrNull() == Missing.Amount),
             )
 
             if (state.crossCurrency) {
@@ -138,8 +159,13 @@ fun BudgetAddScreen(
                     label = { Text(s.receivedAmount + (state.transferAccount?.let { " (" + it.currency.name.uppercase() + ")" } ?: "")) },
                     singleLine = true,
                     placeholder = { state.suggestedReceived()?.let { Text(formatAmount(it)) } },
+                    isError = Missing.Received in shown,
                     // A rule books the same pair each time: the day's real exchange is corrected on its movement.
-                    supportingText = if (state.repeating) ({ Text(s.movements.receivedEachTime) }) else null,
+                    supportingText = when {
+                        Missing.Received in shown -> ({ Text(s.form.needsReceived) })
+                        state.repeating -> ({ Text(s.movements.receivedEachTime) })
+                        else -> null
+                    },
                     trailingIcon = {
                         state.suggestedReceived()?.let { suggested ->
                             TextButton(onClick = { viewModel.update { it.copy(receivedText = editableAmount(suggested)) } }) {
@@ -147,12 +173,12 @@ fun BudgetAddScreen(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().askedFor(nudge, shown.firstOrNull() == Missing.Received, receivedFocus),
                 )
             }
         }
         val choices: @Composable ColumnScope.() -> Unit = {
-            FieldGroup(s.fromAccount) {
+            FieldGroup(s.fromAccount, Modifier.askedFor(nudge, shown.firstOrNull() == Missing.Account)) {
                 Choices {
                     state.accounts.forEach { account ->
                         ChoiceChip(
@@ -162,10 +188,11 @@ fun BudgetAddScreen(
                         )
                     }
                 }
+                Asked(Missing.Account)
             }
 
             if (state.kind == BudgetTransactionKind.Transfer) {
-                FieldGroup(s.toAccount) {
+                FieldGroup(s.toAccount, Modifier.askedFor(nudge, shown.firstOrNull() == Missing.Destination)) {
                     val destinations = state.accounts.filter { it.id != state.accountId }
                     if (destinations.isEmpty()) {
                         Text(s.transferNeedsTwoAccounts, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -179,6 +206,7 @@ fun BudgetAddScreen(
                                 )
                             }
                         }
+                        Asked(Missing.Destination)
                     }
                 }
             }
@@ -232,6 +260,8 @@ fun BudgetAddScreen(
                         frequencies = BudgetAddViewModel.FREQUENCIES,
                         severalTimes = false,
                         endTime = false,
+                        shown = shown,
+                        nudge = nudge,
                     )
                     val zone = remember { TimeZone.currentSystemDefault() }
                     BudgetAddViewModel.ruleInWords(state, s, zone)?.let { words -> RuleWords(words) }
@@ -261,12 +291,14 @@ fun BudgetAddScreen(
         if (state.error != null || state.errorCode != null) {
             Text(s.errorFor(state.errorCode, state.error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
+        SomethingAbove(nudge, state.canSubmit, marked = shown.isNotEmpty())
         FormActions(
             wide = wide,
             confirm = if (state.editing) s.save else s.create,
             onConfirm = viewModel::submit,
             onCancel = onBack,
-            enabled = state.canSubmit,
+            ready = state.canSubmit,
+            onNotReady = { nudge++ },
             busy = state.isSaving,
         )
         if (state.editing) {
@@ -320,7 +352,15 @@ fun BudgetAddScreen(
  * smaller as they get many, so that a large amount is still read whole on a phone.
  */
 @Composable
-private fun AmountCard(text: String, onChange: (String) -> Unit, label: String, currency: String?) {
+private fun AmountCard(
+    text: String,
+    onChange: (String) -> Unit,
+    label: String,
+    currency: String?,
+    error: String? = null,
+    focus: FocusRequester? = null,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val size = when {
         text.length <= 8 -> 44.sp
@@ -334,7 +374,7 @@ private fun AmountCard(text: String, onChange: (String) -> Unit, label: String, 
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         color = scheme.onSurface,
     )
-    KadansCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), padding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 10.dp)) {
+    KadansCard(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), padding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 10.dp)) {
         FieldLabel(label)
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
@@ -344,7 +384,9 @@ private fun AmountCard(text: String, onChange: (String) -> Unit, label: String, 
                 textStyle = digits,
                 cursorBrush = SolidColor(scheme.primary),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f).semantics { contentDescription = label + (currency?.let { " ($it)" } ?: "") },
+                modifier = Modifier.weight(1f)
+                    .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+                    .semantics { contentDescription = label + (currency?.let { " ($it)" } ?: "") },
                 decorationBox = { field ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) Text("0", style = digits, color = scheme.outline)
@@ -356,5 +398,6 @@ private fun AmountCard(text: String, onChange: (String) -> Unit, label: String, 
                 Text(currency, style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
             }
         }
+        if (error != null) Text(error, color = scheme.error, style = MaterialTheme.typography.bodySmall)
     }
 }

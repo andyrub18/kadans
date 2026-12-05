@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kadans.api.model.Frequency
@@ -34,12 +35,14 @@ import app.kadans.ui.FieldGroup
 import app.kadans.ui.KadansField
 import app.kadans.ui.LocalDates
 import app.kadans.ui.DateRange
+import app.kadans.ui.Missing
 import app.kadans.ui.MonthDayPicker
 import app.kadans.ui.MonthPicker
 import app.kadans.ui.PickerField
 import app.kadans.ui.PickerKind
 import app.kadans.ui.StepButton
 import app.kadans.ui.WeekDayPicker
+import app.kadans.ui.askedFor
 import app.kadans.ui.capitalized
 import app.kadans.ui.shell.KadansIcons
 import kotlin.time.Clock
@@ -65,6 +68,9 @@ internal fun RepeatSection(
     severalTimes: Boolean = true,
     endTime: Boolean = true,
     label: String? = null,
+    /** What the form's button asked for: the end's own ([CreateTodoUiState.endMissing]) is marked under its field. */
+    shown: List<Missing> = emptyList(),
+    nudge: Int = 0,
 ) {
     val s = LocalStrings.current
     var pickingEnd by remember { mutableStateOf(false) }
@@ -206,6 +212,8 @@ internal fun RepeatSection(
             )
         }
     }
+    val countFocus = remember { FocusRequester() }
+    val untilMissing = shown.firstOrNull { it == Missing.LastDay || it == Missing.LastDayOutside }
     when (state.endMode) {
         EndMode.AfterCount ->
             KadansField(
@@ -214,9 +222,13 @@ internal fun RepeatSection(
                 label = { Text(s.howManyTimes) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                isError = state.countTooHigh,
-                supportingText = if (state.countTooHigh) ({ Text(s.repeat.countLimit) }) else null,
-                modifier = Modifier.fillMaxWidth(),
+                isError = state.countTooHigh || Missing.Count in shown,
+                supportingText = when {
+                    state.countTooHigh -> ({ Text(s.repeat.countLimit) })
+                    Missing.Count in shown -> ({ Text(s.form.needsCount) })
+                    else -> null
+                },
+                modifier = Modifier.fillMaxWidth().askedFor(nudge, shown.firstOrNull() == Missing.Count, countFocus),
             )
         EndMode.OnDate -> {
             PickerField(
@@ -225,7 +237,9 @@ internal fun RepeatSection(
                 kind = PickerKind.Date,
                 onPick = { pickingEnd = true },
                 placeholder = s.pickLastDay,
-                modifier = Modifier.fillMaxWidth(),
+                isError = untilMissing != null,
+                supportingText = untilMissing?.let(s.form::of),
+                modifier = Modifier.fillMaxWidth().askedFor(nudge, untilMissing != null && shown.firstOrNull() == untilMissing),
             )
             // A date alone ends the rule with that day; a time makes it a precise moment.
             if (endTime) {

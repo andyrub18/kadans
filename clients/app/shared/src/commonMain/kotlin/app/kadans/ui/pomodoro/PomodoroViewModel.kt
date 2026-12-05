@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kadans.api.KadansApi
 import app.kadans.api.KadansApiException
-import app.kadans.api.model.CreatePomodoroTemplate
 import app.kadans.api.model.OccurrenceStatus
 import app.kadans.api.model.PomodoroRunResponse
 import app.kadans.api.model.PomodoroRunStatus
@@ -112,17 +111,9 @@ class PomodoroViewModel(
             adopt(api.pomodoro.start(todoId, autoAdvance = handsFree, loop = loop, finishAt = chosenEnd()))
         } catch (e: KadansApiException) {
             if (e.errorCode == "10031") {
-                // No template attached: give the todo the classic cycle and retry.
+                // No template attached: give the todo the default cycle (the person's newest, else the classic one) and retry.
                 try {
-                    val template = api.pomodoro.templates().firstOrNull()
-                        ?: api.pomodoro.createTemplate(
-                            CreatePomodoroTemplate(
-                                "Pomodoro 4×25",
-                                // The real pomodoro cycle: four 25-minute focuses with short
-                                // breaks, the last break long. Loop repeats it until finished.
-                                app.kadans.ui.templates.TemplateEditorState.classicCycle(focus = 25, shortBreak = 5, rounds = 4, longBreak = 30),
-                            )
-                        )
+                    val template = DefaultCycle.of(api)
                     api.pomodoro.attachTemplate(todoId, template.id)
                     adopt(api.pomodoro.start(todoId, autoAdvance = handsFree, loop = loop, finishAt = chosenEnd()))
                 } catch (inner: KadansApiException) {

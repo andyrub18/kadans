@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.kadans.i18n.LocalStrings
 import app.kadans.ui.LocalDates
+import app.kadans.ui.Missing
+import app.kadans.ui.askedFor
 import app.kadans.ui.DateRange
 import app.kadans.ui.PickerField
 import app.kadans.ui.PickerKind
@@ -35,13 +37,16 @@ import kotlinx.datetime.todayIn
 /**
  * When a todo happens: its date and time and, for a recurring one, how it repeats and ends ([RepeatSection]), with the
  * rule read back in words. The create form and the edit screen both use it; [update] changes [state]. Times are wall
- * clock in [zone]: the device's for a new todo, the rule's own when one is edited.
+ * clock in [zone]: the device's for a new todo, the rule's own when one is edited. [shown]: what the form's button asked
+ * for ([CreateTodoViewModel.ruleMissing] among the rest), marked under its field; [nudge] brings the first into sight.
  */
 @Composable
 internal fun WhenSection(
     state: CreateTodoUiState,
     update: ((CreateTodoUiState) -> CreateTodoUiState) -> Unit,
     zone: TimeZone = TimeZone.currentSystemDefault(),
+    shown: List<Missing> = emptyList(),
+    nudge: Int = 0,
 ) {
     val s = LocalStrings.current
     val d = LocalDates.current
@@ -58,7 +63,9 @@ internal fun WhenSection(
             kind = PickerKind.Date,
             onPick = { pickingDate = true },
             placeholder = s.pickADate,
-            modifier = Modifier.weight(1.4f),
+            isError = Missing.Date in shown,
+            supportingText = if (Missing.Date in shown) s.form.needsDate else null,
+            modifier = Modifier.weight(1.4f).askedFor(nudge, shown.firstOrNull() == Missing.Date),
         )
         if (state.times.isEmpty()) {
             PickerField(
@@ -75,7 +82,7 @@ internal fun WhenSection(
     }
 
     if (state.mode == TodoMode.Recurring) {
-        RepeatSection(state, update, label = s.repeatLabel)
+        RepeatSection(state, update, label = s.repeatLabel, shown = shown, nudge = nudge)
 
         // The rule as it will be sent, in words, and its first moment when that is not the date and time picked.
         val words = remember(state, s, d) { CreateTodoViewModel.ruleInWords(state, s, zone, now, d.clock) }
@@ -96,7 +103,11 @@ internal fun WhenSection(
 
     if (pickingDate) {
         // Only dates the server accepts: a start from today on (the end's picker is the rule's, in RepeatSection).
-        val pickerState = rememberDatePickerState(selectableDates = DateRange(today, null))
+        // It opens on the date already chosen (a new todo has one from the start).
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = state.date?.let { it.toEpochDays().toLong() * 86_400_000L },
+            selectableDates = DateRange(today, null),
+        )
         DatePickerDialog(
             onDismissRequest = { pickingDate = false },
             confirmButton = {

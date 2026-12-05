@@ -267,3 +267,20 @@ public sealed record MonthlySummaryResponse(
     CombinedEstimate? Combined = null,
     IReadOnlyList<CategoryLimitStatus>? Limits = null
 );
+
+/// <summary>
+/// The budget screen's first view in one answer (GET /budget/overview): what it used to ask in six requests one after
+/// another (the month's summary, every account and category, the month's first movements, the recurring rules and the
+/// rates), each a round trip a phone waits for. The separate endpoints stay, for the screens that need one of them.
+/// </summary>
+/// <param name="Accounts">Archived ones too, with their balances: the month's movements name theirs.</param>
+/// <param name="Categories">Archived ones too, by kind then name.</param>
+/// <param name="Movements">The month's first page, newest first, bounded as the summary is (the person's time zone).</param>
+public sealed record BudgetOverviewResponse(
+    MonthlySummaryResponse Summary,
+    IReadOnlyList<AccountResponse> Accounts,
+    IReadOnlyList<CategoryResponse> Categories,
+    IReadOnlyList<TransactionResponse> Movements,
+    IReadOnlyList<RecurringTransactionResponse> Recurring,
+    BudgetSettingsResponse Settings
+);

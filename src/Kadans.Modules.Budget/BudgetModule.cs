@@ -54,6 +54,7 @@ public sealed class BudgetModule : IModule
         services.AddScoped<CategoryLimitAlerts>();
         services.AddScoped<RecurringTransactionService>();
         services.AddScoped<BudgetSettingsService>();
+        services.AddScoped<BudgetOverviewService>();
     }
 
     public Task InitializeAsync(IServiceProvider services, CancellationToken cancellationToken) =>
@@ -67,6 +68,7 @@ public sealed class BudgetModule : IModule
         endpoints.MapBudgetImportRoutes();
         endpoints.MapBudgetRecurringRoutes();
         endpoints.MapBudgetSettingsRoutes();
+        endpoints.MapBudgetOverviewRoutes();
     }
 }
 

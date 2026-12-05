@@ -49,6 +49,8 @@ import app.kadans.ui.auth.MfaViewModel
 import app.kadans.ui.auth.RegisterViewModel
 import app.kadans.ui.auth.ResetPasswordViewModel
 import app.kadans.ui.budget.BudgetAddViewModel
+import app.kadans.ui.budget.BudgetCache
+import app.kadans.ui.budget.BudgetPrefetch
 import app.kadans.ui.budget.BudgetViewModel
 import app.kadans.ui.calendar.CalendarViewModel
 import app.kadans.ui.billing.PaywallViewModel
@@ -199,6 +201,9 @@ val appModule = org.koin.dsl.module {
     viewModelOf(::StatsViewModel)
     factory { NotificationsViewModel(get(), get<KadansRealtime>().events) }
     viewModelOf(::CalendarViewModel)
+    // The budget months seen lately, in memory only and forgotten with the session (forgetAccount).
+    single { BudgetCache() }
+    single { BudgetPrefetch(get(), get()) }
     viewModelOf(::BudgetViewModel)
     // A new movement, or one to correct (its id).
     viewModel { params -> BudgetAddViewModel(get(), params.getOrNull<String>()) }
@@ -235,6 +240,8 @@ private suspend fun forgetAccount(koin: org.koin.core.Koin) {
     koin.get<TodayWidget>().forget()
     // A phone gone quiet for a focus phase has its sound back.
     koin.get<FocusQuiet>().forget()
+    // The budget months this device kept to show at once go with the account.
+    koin.get<BudgetCache>().forget()
 }
 
 private var started = false

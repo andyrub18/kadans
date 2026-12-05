@@ -64,6 +64,8 @@ class BudgetEditTests {
         """{"id":"t1","accountId":"$accountId","kind":"$kind","amount":250.0,"currency":"Htg",$extra""" +
             """"occurredAt":"2026-09-08T16:23:00Z","note":"market","recurringTransactionId":"r1","createdAt":"2026-09-08T16:23:00Z"}"""
 
+    private val summary = """{"year":2026,"month":10,"timeZoneId":"America/Port-au-Prince","totals":[],"accounts":[],"categories":[]}"""
+
     /** What the app asked, and the body of each write by "METHOD path". */
     private inner class Server(private val edited: String = movement()) {
         val calls = mutableListOf<String>()
@@ -89,8 +91,10 @@ class BudgetEditTests {
                     call.startsWith("GET /budget/accounts") -> accounts
                     call.startsWith("GET /budget/categories") -> categories
                     call.startsWith("GET /budget/settings") -> """{"baseCurrency":"Htg","rates":[]}"""
-                    call.startsWith("GET /budget/summary") ->
-                        """{"year":2026,"month":10,"timeZoneId":"America/Port-au-Prince","totals":[],"accounts":[],"categories":[]}"""
+                    call.startsWith("GET /budget/summary") -> summary
+                    call == "GET /budget/overview" ->
+                        """{"summary":$summary,"accounts":$accounts,"categories":$categories,"movements":[],""" +
+                            """"recurring":[$exchangeRule],"settings":{"baseCurrency":"Htg","rates":[]}}"""
                     call == "GET /budget/recurring/" -> "[$exchangeRule]"
                     call == "POST /budget/recurring/" || call == "PUT /budget/recurring/r9" -> exchangeRule
                     else -> "{}"
@@ -234,12 +238,21 @@ class BudgetEditTests {
         val server = Server()
         val viewModel = BudgetViewModel(server.api, DataChanges(emptyFlow()))
         val shown = viewModel.state.first { !it.isLoading }
+        // The month shown, in one request: the server bounds it in the account's time zone.
+        val overview = server.queries.getValue("GET /budget/overview")
+        assertEquals("${shown.year}", overview["year"])
+        assertEquals("${shown.month}", overview["month"])
+        // Archived accounts too, as the overview hands them: an old movement still names its account.
+        assertEquals(listOf("a1", "a2", "a3"), shown.accounts.map { it.id }.sorted().take(3))
+
+        // "Show more" asks the next page of that same month, bounded where the summary says.
+        viewModel.showMore()
+        viewModel.state.first { it.recentPage == 2 }
         val (from, to) = BudgetViewModel.monthWindow(shown.year, shown.month, "America/Port-au-Prince")
         val asked = server.queries.getValue("GET /budget/transactions/")
         assertEquals(from, Instant.parse(asked.getValue("from")))
         assertEquals(to, Instant.parse(asked.getValue("to")))
-        // Archived accounts too: an old movement still names its account.
-        assertEquals("true", server.queries.getValue("GET /budget/accounts/")["includeArchived"])
+        assertEquals("2", asked["page"])
     }
 
     @Test

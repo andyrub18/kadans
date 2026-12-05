@@ -18,6 +18,9 @@ import app.kadans.api.model.UpdateBudgetTransaction
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -166,13 +169,27 @@ class BudgetAddViewModel(private val api: KadansApi, private val transactionId: 
         }
         viewModelScope.launch {
             try {
-                val edited = transactionId?.let { api.budget.transaction(it) }
+                // Asked together, not one after another: each request is a round trip a phone waits for.
+                val editing = transactionId != null
+                val (edited, all) = coroutineScope {
+                    val movement = async { transactionId?.let { api.budget.transaction(it) } }
+                    val accountList = async { api.budget.accounts(includeArchived = editing) }
+                    val categoryList = async { api.budget.categories(includeArchived = editing) }
+                    val budgetSettings = async {
+                        try {
+                            api.budget.settings()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null // the rates only suggest a received amount
+                        }
+                    }
+                    movement.await() to Triple(accountList.await(), categoryList.await(), budgetSettings.await())
+                }
                 // An edited movement keeps its own accounts and category, archived since or not; nothing else archived shows.
-                val accounts = api.budget.accounts(includeArchived = edited != null)
-                    .filter { !it.isArchived || it.id == edited?.accountId || it.id == edited?.transferAccountId }
-                val categories = api.budget.categories(includeArchived = edited != null)
-                    .filter { !it.isArchived || it.id == edited?.categoryId }
-                val settings = runCatching { api.budget.settings() }.getOrNull()
+                val accounts = all.first.filter { !it.isArchived || it.id == edited?.accountId || it.id == edited?.transferAccountId }
+                val categories = all.second.filter { !it.isArchived || it.id == edited?.categoryId }
+                val settings = all.third
                 val today = Clock.System.now().toLocalDateTime(timeZone).date
                 val current = _state.value
                 val loaded = current.copy(

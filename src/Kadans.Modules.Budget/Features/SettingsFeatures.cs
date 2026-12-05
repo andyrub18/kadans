@@ -17,11 +17,12 @@ internal sealed class BudgetSettingsService(BudgetDbContext context, ICurrentUse
     {
         var profile = await context.Profiles.FirstOrDefaultAsync();
         var rates = await context.CurrencyRates.OrderBy(r => r.Currency).ToListAsync();
-        return new BudgetSettingsResponse(
-            profile?.BaseCurrency ?? Currency.Htg,
-            [.. rates.Select(r => new CurrencyRateResponse(r.Currency, r.RateInBase, r.UpdatedAt))]
-        );
+        return ToResponse(profile?.BaseCurrency ?? Currency.Htg, rates);
     }
+
+    /// <summary>The base currency (HTG when none was set) and <paramref name="rates"/>, in the currencies' order.</summary>
+    internal static BudgetSettingsResponse ToResponse(Currency baseCurrency, IEnumerable<CurrencyRate> rates) =>
+        new(baseCurrency, [.. rates.OrderBy(r => r.Currency).Select(r => new CurrencyRateResponse(r.Currency, r.RateInBase, r.UpdatedAt))]);
 
     public async Task<OneOf<ApplicationError, BudgetSettingsResponse>> SetBaseCurrency(SetBaseCurrency request)
     {

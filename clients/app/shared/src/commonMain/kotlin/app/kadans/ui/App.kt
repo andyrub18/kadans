@@ -188,6 +188,18 @@ private fun KadansNav(
     // Shared to a phone that is signed out: the form comes once the person has signed in, with what they shared.
     var sharedBeforeSignIn by remember { mutableStateOf(shared.takeIf { !startAtHome }) }
 
+    // Signed in, the app always has Home at the bottom of its stack. A moment after it opens, the budget's month is
+    // fetched, so its screen shows at once even the first time (BudgetPrefetch). Signing out takes Home away, which
+    // cancels a fetch on its way; the next account's comes when its Home does.
+    val budgetPrefetch = koinInject<app.kadans.ui.budget.BudgetPrefetch>()
+    val inTheApp = backStack.firstOrNull() is HomeRoute
+    LaunchedEffect(inTheApp) {
+        if (inTheApp) {
+            kotlinx.coroutines.delay(app.kadans.ui.budget.BudgetPrefetch.AFTER_OPENING)
+            budgetPrefetch.warm()
+        }
+    }
+
     fun resetTo(route: Any) {
         backStack.clear()
         backStack.add(route)

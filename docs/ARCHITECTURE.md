@@ -1733,6 +1733,23 @@ next bookings carry (amount, received amount, category, note), never its account
   period (`AlertedPeriodStart`, `AlertedLevel`; a new amount or period starts afresh). The alert ("budget.limit") is an
   ordinary notification: the notification centre, the hub (a desktop system notification), a push; it carries
   `link: kadans://budget`, which a tap opens wherever it is shown.
+- The screen's month in one request (2026-12-04): `GET /budget/overview?year&month&pageSize` hands over the
+  summary, every account (archived ones too, with their balances) and category, the month's first movements (bounded
+  as the summary is), the recurring rules and the rates (`BudgetOverviewService`). A closed tester found the budget
+  slow to appear with nothing in it: the screen waited for six requests one after another, and again at every visit.
+  The server's work was never the cost (7 to 11 ms for the six on a developer machine): each request is a round trip,
+  and through a 150 ms one the screen took about 950 ms; it now takes about 165. Each thing is read once (the summary
+  and the lists share the accounts, categories and rates), and a limit's spending is no longer one query a limit:
+  monthly limits read the month's own totals, the year so far and the week one query each
+  (`TransactionService.Summarize`): 2.6 to 4.3 ms. The separate endpoints stay, for the movement form, the import
+  and "Show more". The app keeps the last six months it showed (`ui/budget/BudgetCache`), in memory only and
+  forgotten with the session (`forgetAccount`; a load answered after a sign-out keeps nothing): a return to the
+  budget, or to a month, shows at once and refreshes quietly. Even the first visit of the day does: two seconds
+  after the signed-in app opens (Home at the bottom of its stack, its own requests first), `ui/budget/BudgetPrefetch`
+  fetches the current month into that cache, unless it is kept already; one request a start for everyone, the owner's
+  choice; a sign-out cancels it, and a failure leaves the screen to ask for itself. The movement form's and the
+  import's own loads go together, not one after another. Ties in the summary's categories now have a fixed order (by name), so a reload
+  never reshuffles them.
 - Correcting a movement (`PUT /budget/transactions/{id}`): amounts, day, category, note, and the
   account(s) it touches – the currency follows the account – but never its kind (delete it and record
   it again). It may stay on an archived account (fixing an old one) but never move onto one; one a rule

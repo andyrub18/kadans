@@ -32,6 +32,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -154,8 +156,12 @@ class StatementImportViewModel(
         _state.update { it.copy(isLoading = true, loadFailed = false, error = null, errorCode = null) }
         viewModelScope.launch {
             try {
-                val accounts = api.budget.accounts()
-                val categories = api.budget.categories()
+                // Together, not one after another: each is a round trip.
+                val (accounts, categories) = coroutineScope {
+                    val accountList = async { api.budget.accounts() }
+                    val categoryList = async { api.budget.categories() }
+                    accountList.await() to categoryList.await()
+                }
                 _state.update {
                     it.copy(
                         isLoading = false, accounts = accounts, categories = categories,

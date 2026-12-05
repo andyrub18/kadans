@@ -260,6 +260,21 @@ data class CombinedEstimate(
     val missingRates: List<Currency> = emptyList(),
 )
 
+/**
+ * The budget screen's first view in one answer (`GET budget/overview`): the month's summary, every account and category
+ * (archived ones too), the month's first page of movements, the recurring rules and the rates. One round trip where the
+ * screen used to make six, one after another.
+ */
+@Serializable
+data class BudgetOverviewResponse(
+    val summary: MonthlySummaryResponse,
+    val accounts: List<AccountResponse>,
+    val categories: List<CategoryResponse>,
+    val movements: List<BudgetTransactionResponse>,
+    val recurring: List<RecurringTransactionResponse>,
+    val settings: BudgetSettingsResponse,
+)
+
 @Serializable
 data class MonthlySummaryResponse(
     val year: Int,

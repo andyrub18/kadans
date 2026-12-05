@@ -337,6 +337,14 @@ class BudgetApi internal constructor(private val api: KadansApi) {
         const val IMPORT_AT_ONCE = 500
     }
 
+    /** The budget screen's month in one request: see [BudgetOverviewResponse]. [pageSize]: its first movements, 1 to 100. */
+    suspend fun overview(year: Int, month: Int, pageSize: Int = 50): BudgetOverviewResponse =
+        api.http.get("budget/overview") {
+            parameter("year", year)
+            parameter("month", month)
+            parameter("pageSize", pageSize)
+        }.orThrow()
+
     suspend fun accounts(includeArchived: Boolean = false): List<AccountResponse> =
         api.http.get("budget/accounts/") { parameter("includeArchived", includeArchived) }.orThrow()
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """End-to-end check of the Budget module (accounts, HTG/USD, transfers with exchange,
-category limits with their periods, conversion and alerts, monthly summary, editing a movement, recurring rules and
-transfers, a bank statement's lines imported once however often they are sent, and "export my data") against a running
-API in Development.
+category limits with their periods, conversion and alerts, monthly summary, the screen's overview (the same as the
+separate endpoints), editing a movement, recurring rules and transfers, a bank statement's lines imported once however
+often they are sent, and "export my data") against a running API in Development.
 
     python3 tools/smoke/budget_flows.py [base-url] [username] [password]
 
@@ -10,7 +10,7 @@ Logs in as `smoke` by default (admin has MFA enabled). Restart the API just befo
 the recurring-transactions job's first pass (~15 s after boot) lands inside the polling window.
 Standard library only.
 """
-import json, sys, time, urllib.request, urllib.error, datetime as dt
+import json, sys, time, urllib.parse, urllib.request, urllib.error, datetime as dt
 from zoneinfo import ZoneInfo
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5199"
@@ -316,6 +316,30 @@ s, r = call("DELETE", f"/budget/categories/{fuel['id']}/budget", token=T)
 C("remove the limit", s == 200)
 s, r = call("PUT", f"/budget/categories/{fuel['id']}/budget", {"amount": 10, "currency": "Usd", "period": "Year"}, T)
 C("then set one in dollars, for the year", s == 200 and r["currency"] == "Usd" and r["period"] == "Year", f"{s} {r}")
+
+# --- the budget screen's first view in one answer: the same as the separate endpoints, each read once ---
+s, ov = call("GET", f"/budget/overview?year={now.year}&month={now.month}", token=T)
+C("the overview answers", s == 200 and set(ov or {}) == {"summary", "accounts", "categories", "movements", "recurring", "settings"}, f"{s}")
+zone = ZoneInfo(ov["summary"]["timeZoneId"])
+first_day = now.astimezone(zone).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+next_month = (first_day + dt.timedelta(days=32)).replace(day=1)
+q = lambda d: urllib.parse.quote(iso(d.astimezone(dt.timezone.utc)))
+for part, path in [
+    ("summary", f"/budget/summary?year={now.year}&month={now.month}"),
+    ("accounts", "/budget/accounts/?includeArchived=true"),
+    ("categories", "/budget/categories/?includeArchived=true"),
+    ("movements", f"/budget/transactions/?from={q(first_day)}&to={q(next_month)}&page=1&pageSize=50"),
+    ("recurring", "/budget/recurring/"),
+    ("settings", "/budget/settings/"),
+]:
+    s, alone = call("GET", path, token=T)
+    C(f"overview's {part} is its endpoint's", ov[part] == alone, f"{len(alone) if isinstance(alone, list) else ''}")
+s, r = call("GET", f"/budget/overview?year={now.year}&month=13", token=T)
+C("a month that is not one (400)", s == 400, f"{s}")
+s, r = call("GET", f"/budget/overview?year={now.year}&month={now.month}&pageSize=101", token=T)
+C("more than 100 movements a page (400)", s == 400, f"{s}")
+s, r = call("GET", f"/budget/overview?year={now.year}&month={now.month}")
+C("signed out (401)", s == 401, f"{s}")
 
 # --- a bank statement's lines: the app reads the file, only the lines the person kept come here ---
 s, stmt = call("POST", "/budget/accounts/", {"name": "smoke: Statement", "currency": "Htg", "type": "Bank"}, T)

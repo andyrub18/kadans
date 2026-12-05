@@ -129,23 +129,64 @@ internal sealed class TransactionService(
         CancellationToken cancellationToken = default
     )
     {
-        if (month is < 1 or > 12 || year is < 2000 or > 2100)
-            return new ApplicationError(ErrorTypes.ValidationError, "Provide a real year and month.");
+        if (MonthCheck(year, month) is { } invalid)
+            return invalid;
 
-        var timeZoneId = (await users.FindAsync(currentUser.UserId!, cancellationToken))?.TimeZoneId
-            ?? "UTC";
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone))
-            timeZone = TimeZoneInfo.Utc;
+        var timeZone = await UserZone(cancellationToken);
+        var categories = await context.Categories.AsNoTracking().Where(c => !c.IsArchived).ToListAsync(cancellationToken);
+        var accountList = await accounts.List();
+        var baseCurrency = (await context.Profiles.AsNoTracking().FirstOrDefaultAsync(cancellationToken))?.BaseCurrency
+            ?? Currency.Htg;
+        var rates = await context.CurrencyRates
+            .ToDictionaryAsync(r => r.Currency, r => r.RateInBase, cancellationToken);
+        return await Summarize(year, month, timeZone, categories, accountList, baseCurrency, rates, cancellationToken);
+    }
 
+    internal static ApplicationError? MonthCheck(int year, int month) =>
+        month is < 1 or > 12 || year is < 2000 or > 2100
+            ? new ApplicationError(ErrorTypes.ValidationError, "Provide a real year and month.")
+            : null;
+
+    /// <summary>The person's own time zone, where their months begin; UTC for one the server does not know.</summary>
+    internal async Task<TimeZoneInfo> UserZone(CancellationToken cancellationToken)
+    {
+        var timeZoneId = (await users.FindAsync(currentUser.UserId!, cancellationToken))?.TimeZoneId ?? "UTC";
+        return TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone) ? timeZone : TimeZoneInfo.Utc;
+    }
+
+    /// <summary>A month from its 1st to the next, at midnight in <paramref name="zone"/>.</summary>
+    internal static (DateTimeOffset Start, DateTimeOffset End) MonthWindow(int year, int month, TimeZoneInfo zone)
+    {
         var startLocal = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Unspecified);
-        var start = new DateTimeOffset(startLocal, timeZone.GetUtcOffset(startLocal));
         var endLocal = startLocal.AddMonths(1);
-        var end = new DateTimeOffset(endLocal, timeZone.GetUtcOffset(endLocal));
+        return (new DateTimeOffset(startLocal, zone.GetUtcOffset(startLocal)), new DateTimeOffset(endLocal, zone.GetUtcOffset(endLocal)));
+    }
+
+    /// <summary>A month's money per currency, kind and category: the summary's one pass over the month's movements.</summary>
+    internal sealed record MonthRow(Currency Currency, TransactionKind Kind, Guid? CategoryId, decimal Amount);
+
+    /// <summary>
+    /// The month's figures from what the caller already has: the categories shown (not archived), the open accounts
+    /// with their balances, the base currency and rates. <see cref="MonthlySummary"/> loads them for itself; the
+    /// budget's overview loads them once for the whole screen (BudgetOverviewService).
+    /// </summary>
+    internal async Task<MonthlySummaryResponse> Summarize(
+        int year,
+        int month,
+        TimeZoneInfo timeZone,
+        List<Category> categories,
+        List<AccountResponse> accountList,
+        Currency baseCurrency,
+        IReadOnlyDictionary<Currency, decimal> rates,
+        CancellationToken cancellationToken
+    )
+    {
+        var (start, end) = MonthWindow(year, month, timeZone);
 
         var rows = await context.Transactions
             .Where(t => t.OccurredAt >= start && t.OccurredAt < end && t.Kind != TransactionKind.Transfer)
             .GroupBy(t => new { t.Currency, t.Kind, t.CategoryId })
-            .Select(g => new { g.Key.Currency, g.Key.Kind, g.Key.CategoryId, Amount = g.Sum(t => t.Amount) })
+            .Select(g => new MonthRow(g.Key.Currency, g.Key.Kind, g.Key.CategoryId, g.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
         var totals = rows
@@ -159,7 +200,6 @@ internal sealed class TransactionService(
             .OrderBy(t => t.Currency)
             .ToList();
 
-        var categories = await context.Categories.AsNoTracking().Where(c => !c.IsArchived).ToListAsync(cancellationToken);
         var spends = rows
             .Where(r => r.CategoryId is not null)
             .GroupBy(r => new { r.CategoryId, r.Currency })
@@ -172,21 +212,19 @@ internal sealed class TransactionService(
             })
             .OfType<CategorySpend>()
             .OrderByDescending(s => s.Amount)
+            .ThenBy(s => s.Name).ThenBy(s => s.Currency) // ties in a fixed order: a reload never reshuffles them
             .ToList();
 
-        var accountList = await accounts.List();
-        var baseCurrency = (await context.Profiles.AsNoTracking().FirstOrDefaultAsync(cancellationToken))?.BaseCurrency
-            ?? Currency.Htg;
-        var rates = await context.CurrencyRates
-            .ToDictionaryAsync(r => r.Currency, r => r.RateInBase, cancellationToken);
-        var limits = await Limits(categories, new RateBook(baseCurrency, rates), start, end, timeZone, cancellationToken);
+        var limits = await Limits(categories, new RateBook(baseCurrency, rates), start, end, timeZone, rows, cancellationToken);
         return new MonthlySummaryResponse(year, month, timeZone.Id, totals, accountList, spends,
             Combine(baseCurrency, rates, totals, accountList), limits);
     }
 
     /// <summary>
     /// Each limit in the period the month from <paramref name="monthStart"/> shows: a monthly one that month, a yearly one
-    /// the year through it, a weekly one the week of today (on the current month) or of the month's last day.
+    /// the year through it, a weekly one the week of today (on the current month) or of the month's last day. A monthly
+    /// limit's spending is in the month's <paramref name="monthRows"/> already; every other period is one query for all
+    /// its categories (the year so far, the week), not one a limit.
     /// </summary>
     private async Task<List<CategoryLimitStatus>> Limits(
         List<Category> categories,
@@ -194,29 +232,65 @@ internal sealed class TransactionService(
         DateTimeOffset monthStart,
         DateTimeOffset monthEnd,
         TimeZoneInfo zone,
+        List<MonthRow> monthRows,
         CancellationToken cancellationToken
     )
     {
         var now = DateTimeOffset.UtcNow;
         var reference = now < monthStart ? monthStart : now >= monthEnd ? monthEnd.AddTicks(-1) : now;
         var shown = categories.Select(c => c.Id).ToHashSet();
-        var statuses = new List<CategoryLimitStatus>();
-        foreach (var limit in await context.CategoryBudgets.AsNoTracking().ToListAsync(cancellationToken))
+        (DateTimeOffset Start, DateTimeOffset End) WindowOf(CategoryBudget limit) => limit.Period switch
         {
-            if (!shown.Contains(limit.CategoryId))
-                continue; // archived
-            var (start, end) = limit.Period switch
+            LimitPeriod.Month => (monthStart, monthEnd),
+            LimitPeriod.Year => (CategoryBudget.PeriodAt(LimitPeriod.Year, reference, zone).Start, monthEnd),
+            _ => CategoryBudget.PeriodAt(LimitPeriod.Week, reference, zone),
+        };
+        var periods = (await context.CategoryBudgets.AsNoTracking().ToListAsync(cancellationToken))
+            .Where(limit => shown.Contains(limit.CategoryId)) // an archived category's limit is not shown
+            .Select(limit => (Limit: limit, Window: WindowOf(limit)))
+            .ToList();
+
+        var spending = new Dictionary<(Guid Category, DateTimeOffset Start, DateTimeOffset End), List<(Currency Currency, decimal Amount)>>();
+        foreach (var window in periods.Select(p => p.Window).Distinct())
+        {
+            var ids = periods.Where(p => p.Window == window).Select(p => p.Limit.CategoryId).ToHashSet();
+            IEnumerable<(Guid Category, Currency Currency, decimal Amount)> sums = window == (monthStart, monthEnd)
+                ? monthRows
+                    .Where(r => r.Kind == TransactionKind.Expense && r.CategoryId is { } id && ids.Contains(id))
+                    .Select(r => (r.CategoryId!.Value, r.Currency, r.Amount))
+                : (await SpendingAsync(ids, window.Start, window.End, cancellationToken));
+            foreach (var (category, currency, amount) in sums)
             {
-                LimitPeriod.Month => (monthStart, monthEnd),
-                LimitPeriod.Year => (CategoryBudget.PeriodAt(LimitPeriod.Year, reference, zone).Start, monthEnd),
-                _ => CategoryBudget.PeriodAt(LimitPeriod.Week, reference, zone),
-            };
-            var spending = await CategoryLimitAlerts.SpendingAsync(context, limit.UserId, limit.CategoryId, start, end, cancellationToken);
-            var use = limit.Use(spending, rates);
-            statuses.Add(new CategoryLimitStatus(limit.CategoryId, limit.Amount, limit.Currency, limit.Period, start, end,
-                use.Spent, use.Percent, use.Converted, use.MissingRates));
+                var key = (category, window.Start, window.End);
+                if (!spending.TryGetValue(key, out var list))
+                    spending[key] = list = [];
+                list.Add((currency, amount));
+            }
         }
-        return statuses;
+
+        return [.. periods.Select(p =>
+        {
+            var use = p.Limit.Use(spending.GetValueOrDefault((p.Limit.CategoryId, p.Window.Start, p.Window.End)) ?? [], rates);
+            return new CategoryLimitStatus(p.Limit.CategoryId, p.Limit.Amount, p.Limit.Currency, p.Limit.Period, p.Window.Start,
+                p.Window.End, use.Spent, use.Percent, use.Converted, use.MissingRates);
+        })];
+    }
+
+    /// <summary>The expenses of <paramref name="categories"/> in [<paramref name="from"/>, <paramref name="to"/>), per category and currency.</summary>
+    private async Task<List<(Guid Category, Currency Currency, decimal Amount)>> SpendingAsync(
+        HashSet<Guid> categories,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = categories.ToList();
+        return [.. (await context.Transactions
+            .Where(t => t.Kind == TransactionKind.Expense && t.CategoryId != null && ids.Contains(t.CategoryId.Value)
+                && t.OccurredAt >= from && t.OccurredAt < to)
+            .GroupBy(t => new { t.CategoryId, t.Currency })
+            .Select(g => new { g.Key.CategoryId, g.Key.Currency, Amount = g.Sum(t => t.Amount) })
+            .ToListAsync(cancellationToken)).Select(r => (r.CategoryId!.Value, r.Currency, r.Amount))];
     }
 
     /// <summary>

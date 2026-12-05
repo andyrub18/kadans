@@ -92,7 +92,8 @@ the task, notification, reminder, session, calendar feed, pomodoro and budget sc
 `python3 tools/admin/free_accounts.py add|remove|list` keeps the free accounts (an admin's task, DEPLOYMENT →
 Subscriptions → Free accounts); `python3 tools/demo/seed_demo.py <username> [--language fr]` fills an empty demo account
 for the store screenshots (Google Play's listing: `store/play/`, checked by `tools/store/play.py check`); `python3 tools/smoke/budget_flows.py` for accounts, transfers with exchange, category
-limits (periods, other currencies at the person's rate, the 80% and 100% alerts), summary, correcting a movement
+limits (periods, other currencies at the person's rate, the 80% and 100% alerts), summary, the screen's overview (the same as
+the separate endpoints), correcting a movement
 (another account, another destination), recurring rules, transfers too, on the todo's day parts (the 15th and the
 30th, the last Friday), a bank statement's lines (booked once however often they are sent, their refusals) and "export
 my data" (the zip's files, a formula defused) (restart the API right before: the recurring job's first pass runs ~15 s

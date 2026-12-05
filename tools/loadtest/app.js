@@ -137,10 +137,8 @@ export function appUser() {
     const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     call('GET', `/occurrences?from=${iso(first)}&to=${iso(addDays(first, 31))}`, 'GET /occurrences (month)');
   } else if (roll < 50) {
-    // Budget.
-    call('GET', '/budget/accounts/?includeArchived=false', 'GET /budget/accounts');
-    call('GET', `/budget/summary?year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`, 'GET /budget/summary');
-    call('GET', '/budget/transactions/?page=1&pageSize=20', 'GET /budget/transactions');
+    // Budget: the screen's month in one request, as the app asks it (it used to be six, one after another).
+    call('GET', `/budget/overview?year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}&pageSize=50`, 'GET /budget/overview');
     if (Math.random() < 0.3) {
       const accounts = call('GET', '/budget/categories/?includeArchived=false', 'GET /budget/categories');
       const expense = (accounts.json() || []).find((c) => c.kind === 'Expense');

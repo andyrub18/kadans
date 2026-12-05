@@ -27,6 +27,9 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -54,17 +57,38 @@ data class BudgetUiState(
     val errorCode: String? = null,
     val actionError: String? = null,
     val actionErrorCode: String? = null,
-)
+) {
+    /** The month as it was kept ([BudgetCache]): shown at once, refreshed quietly. */
+    fun showing(kept: BudgetCache.Month): BudgetUiState = copy(
+        summary = kept.summary, categories = kept.categories, accounts = kept.accounts, recent = kept.recent,
+        recentPage = kept.recentPage, recentHasMore = kept.recentHasMore, recurring = kept.recurring, settings = kept.settings,
+        isLoading = false, error = null, errorCode = null,
+    )
 
-class BudgetViewModel(private val api: KadansApi, private val dataChanges: DataChanges) : ViewModel() {
+    /** What [BudgetCache] keeps of the month shown, once it has loaded. */
+    val kept: BudgetCache.Month?
+        get() = summary?.let { BudgetCache.Month(it, categories, accounts, recent, recentPage, recentHasMore, recurring, settings) }
+}
+
+/**
+ * The budget screen: one request a month ([KadansApi.budget]'s overview), and the months seen lately in [cache], so
+ * coming back shows them at once while they refresh quietly.
+ */
+class BudgetViewModel(
+    private val api: KadansApi,
+    private val dataChanges: DataChanges,
+    private val cache: BudgetCache = BudgetCache(),
+) : ViewModel() {
     private val _state: MutableStateFlow<BudgetUiState>
     val state: StateFlow<BudgetUiState>
 
     init {
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-        _state = MutableStateFlow(BudgetUiState(year = today.year, month = today.month.number))
+        val kept = cache.get(today.year, today.month.number)
+        val opening = BudgetUiState(year = today.year, month = today.month.number)
+        _state = MutableStateFlow(kept?.let(opening::showing) ?: opening)
         state = _state.asStateFlow()
-        refresh()
+        if (kept != null) viewModelScope.launch { load(quiet = true) } else refresh()
         // Recorded or changed elsewhere (another device, a recurring rule), or back in front: shown as it is now.
         dataChanges.reloadOn(viewModelScope, DataArea.Budget) { load(quiet = true) }
     }
@@ -124,6 +148,7 @@ class BudgetViewModel(private val api: KadansApi, private val dataChanges: DataC
         val current = _state.value
         val zone = current.summary?.timeZoneId ?: return
         val (from, to) = monthWindow(current.year, current.month, zone)
+        val epoch = cache.epoch
         viewModelScope.launch {
             try {
                 val next = api.budget.transactions(from = from, to = to, page = current.recentPage + 1, pageSize = PAGE_SIZE)
@@ -135,6 +160,7 @@ class BudgetViewModel(private val api: KadansApi, private val dataChanges: DataC
                     recentPage = current.recentPage + 1,
                     recentHasMore = next.size == PAGE_SIZE,
                 )
+                _state.value.kept?.let { cache.put(current.year, current.month, it, epoch) }
             } catch (e: KadansApiException) {
                 _state.value = _state.value.copy(actionError = e.message, actionErrorCode = e.errorCode)
             } catch (e: Exception) {
@@ -149,8 +175,11 @@ class BudgetViewModel(private val api: KadansApi, private val dataChanges: DataC
         var month = current.month + delta
         if (month == 0) { month = 12; year -= 1 }
         if (month == 13) { month = 1; year += 1 }
-        _state.value = current.copy(year = year, month = month, recentPage = 1, isLoading = true)
-        viewModelScope.launch { load() }
+        // A month seen lately shows at once, and refreshes quietly.
+        val kept = cache.get(year, month)
+        _state.value = if (kept != null) current.copy(year = year, month = month).showing(kept)
+        else current.copy(year = year, month = month, recentPage = 1, isLoading = true)
+        viewModelScope.launch { load(quiet = kept != null) }
     }
 
     private fun act(action: suspend () -> Any?) {
@@ -167,27 +196,30 @@ class BudgetViewModel(private val api: KadansApi, private val dataChanges: DataC
         }
     }
 
-    /** [quiet]: nobody asked; a failure (offline) keeps what is shown. */
+    /**
+     * The month in one request (the screen used to wait for six, one after another, each a round trip). More pages of
+     * movements were open (a reload after "Show more"): the others come together, after it. [quiet]: nobody asked; a
+     * failure (offline) keeps what is shown.
+     */
     private suspend fun load(quiet: Boolean = false) {
         val snapshot = _state.value
+        val epoch = cache.epoch
         try {
-            val summary = api.budget.summary(snapshot.year, snapshot.month)
-            val categories = api.budget.categories(includeArchived = true)
-            val accounts = api.budget.accounts(includeArchived = true)
-            // The month the screen shows, bounded as its totals are (the account's time zone), as many pages as were open.
-            val (from, to) = monthWindow(snapshot.year, snapshot.month, summary.timeZoneId)
-            val recent = (1..snapshot.recentPage).flatMap { page ->
-                api.budget.transactions(from = from, to = to, page = page, pageSize = PAGE_SIZE)
-            }.distinctBy { it.id }
-            val recurring = runCatching { api.budget.recurring() }.getOrElse { emptyList() }
-            val settings = runCatching { api.budget.settings() }.getOrNull()
+            val overview = api.budget.overview(snapshot.year, snapshot.month, PAGE_SIZE)
+            val more = if (snapshot.recentPage <= 1) emptyList() else {
+                // The month the screen shows, bounded as its totals are (the account's time zone).
+                val (from, to) = monthWindow(snapshot.year, snapshot.month, overview.summary.timeZoneId)
+                coroutineScope {
+                    (2..snapshot.recentPage).map { page ->
+                        async { api.budget.transactions(from = from, to = to, page = page, pageSize = PAGE_SIZE) }
+                    }.awaitAll().flatten()
+                }
+            }
+            val month = BudgetCache.Month.of(overview, PAGE_SIZE, more, snapshot.recentPage)
+            cache.put(snapshot.year, snapshot.month, month, epoch)
             // Moved to another month meanwhile: that month's own load shows it.
             if (_state.value.year != snapshot.year || _state.value.month != snapshot.month) return
-            _state.value = _state.value.copy(
-                summary = summary, categories = categories, accounts = accounts, recent = recent,
-                recentHasMore = recent.size >= snapshot.recentPage * PAGE_SIZE,
-                recurring = recurring, settings = settings, isLoading = false,
-            )
+            _state.value = _state.value.showing(month)
         } catch (e: CancellationException) {
             throw e
         } catch (e: KadansApiException) {

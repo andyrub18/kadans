@@ -52,6 +52,9 @@ class BudgetLimitTests {
                 val call = "${request.method.value} ${request.url.encodedPath}"
                 if (request.method.value != "GET") writes.trySend(call to (request.body as? TextContent)?.text)
                 val body = when {
+                    call.startsWith("GET /budget/overview") ->
+                        """{"summary":$summary,"accounts":[],"categories":[{"id":"c1","name":"Food","kind":"Expense"}],""" +
+                            """"movements":[],"recurring":[],"settings":{"baseCurrency":"Htg","rates":[]}}"""
                     call.startsWith("GET /budget/summary") -> summary
                     call == "PUT /budget/categories/c1/budget" -> """{"categoryId":"c1","amount":12000,"currency":"Htg","period":"Month"}"""
                     call.startsWith("GET /budget/settings") -> """{"baseCurrency":"Htg","rates":[]}"""

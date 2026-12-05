@@ -1194,6 +1194,19 @@ Nice-to-have hardening
 
 ## Fixed along the way
 
+- The budget screen slow to appear, even empty (the closed test's second round, 2026-12-04): it waited for six
+  requests one after another, at every visit. Measured on a scratch API (`kadans_perf`, an empty account and one with
+  three accounts, eight categories, three limits, 60 movements and two rules): the server's work was 7 to 11 ms for
+  the six; through a proxy adding a 150 ms round trip, about 950 ms. Now one request, `GET /budget/overview`, 2.6 to
+  4.3 ms of server work and about 165 ms through the same proxy, and the months seen lately show at once from memory,
+  the current one fetched two seconds after the app opens, so even the first visit shows at once (ARCHITECTURE →
+  "Budget"). The load test's budget visit (`tools/loadtest/app.js`) asks it the same way. Checked:
+  the server's tests (403), the app's (602), `budget_flows.py` (the overview against each separate endpoint), the
+  summary unchanged by its fewer queries. Not checked: production's own numbers, which Grafana shows per route
+  (`GET /budget/overview` once deployed, against the summary's 167 ms p95 in the last load test). The server goes out
+  before the app that asks it: an older server has no overview, and the budget screen would show an error. Older apps
+  keep their six requests, which stay.
+
 - Npgsql rejects any `DateTimeOffset` with a non-zero offset (`timestamp with time zone`), so a client sending
   `09:00-05:00` produced a 500. Every DbContext now applies `StoreDateTimeOffsetsAsUtc()` (SharedKernel) and
   `RecurrenceSchedule` normalizes start/exceptions to UTC. Found by the Phase 1 smoke test, 2026-08-30.

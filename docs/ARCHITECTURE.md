@@ -1007,8 +1007,11 @@ knows comes into the budget without being typed again, and what the person put i
 Desktop and Android; the iPhone's document picker comes with the iPhone app (the entries are not shown where the
 device has no file dialog: `FilePorts.available`).
 
-**A statement in** (Budget → "Import a statement", over the month's movements): CSV, OFX, QFX or camt.053. A PDF
+**A statement in** (Budget → "Import a bank statement", over the month's movements): CSV, OFX, QFX or camt.053. A PDF
 is answered, not read: it holds a picture of the lines, not the lines, and each bank's would need a reader of its own.
+The screen says it plainly (2026-12-06, after a tester found it too technical): the formats only where they help (if
+the bank asks which one: CSV or OFX; a file that cannot be read says the same), and "account" only for the budget's
+("Which account is this statement from?"; what is kept is added "to your budget", never "to your account").
 
 - **Read on the device, never sent.** A statement holds more than its lines: an account number, a balance, other
   people's names. The app reads the file (`statement/`: pure code, tested with files as banks make them) and sends
@@ -1289,7 +1292,15 @@ because the logo is a purple clock; a break is green. Nothing was copied from an
   fields as they are filled. The pure part is each form's own (`CreateTodoViewModel.missing`, `EditTodoUiState.missing`,
   `BudgetAddUiState.missing`, `CreateTodoUiState.endMissing` for a rule's end) and is tested. A new todo opens on a
   date and a time (the next whole hour, or 9:00 the next morning at night: `CreateTodoViewModel.defaultStart`), so a
-  title is all it needs.
+  title is all it needs. From the calendar (a tester's ask, 2026-12-06) the tab has Home's "+ New todo" too, and the
+  form opens on the day picked (`CreateTodoViewModel.startOn`: a later day at 9:00, today at the next whole hour even
+  at night, a day gone by as from Home, since a todo cannot start in the past); once made, the person is back on that
+  day, the todo on it at once (`DataChanges.changed`), where from Home they land on the todo's page
+  (`CreateTodoRoute.fromCalendar`). On a phone that + floats at the bottom right of a screen that does not scroll as
+  a whole (the month stays, only the day's list scrolls): the offer to show the phone's calendar has its buttons on
+  the left ("Turn on" first), where the + never covers them, and the day's list leaves `FabClearance` under its last
+  todo, as Home's and Budget's do. A page's title too long for the middle of `PageHeader` takes a second line rather
+  than being cut ("Importer un relevé bancaire" beside "Retour" at 360 dp).
 - **Home says how the day is going.** A ring and "2 of 4 done" with what comes next (`home/TodayProgress`, pure),
   over the day's todos, each with a circle that marks it done, the done ones struck through and kept in the count.
   Two things that took: the circle waits five seconds before it sends, with "Undo" on the snackbar (`home/Ticks`),
@@ -1678,7 +1689,9 @@ panel), so CI needs no desktop.
   the form now sends it. Someone with no cycle sees the classic one, which the button makes just before the todo
   (`pomodoro/DefaultCycle`, the same cycle a session started on a todo without one takes). Off in the edit form, the
   todo loses its cycle. A todo with a cycle has "Start focus" on its reminder from the first one (above: "A
-  reminder's buttons"); the todo's page still changes it.
+  reminder's buttons"); the todo's page still changes it. Up to five cycles are pills, all in sight; from six they are
+  one field whose list opens and scrolls (`FocusChooser.PILLS_AT_MOST`), so the form stays short however many there
+  are; the todo's page's dialog scrolls too.
 - Run state changes are broadcast over SignalR so phone and desktop stay in sync.
 - A session is for an occurrence (`PomodoroRun.OccurrenceId`, set null if that row goes): the one a reminder's "Start
   focus" named, else a one-time todo's, else the pending one nearest the start within 12 hours either side

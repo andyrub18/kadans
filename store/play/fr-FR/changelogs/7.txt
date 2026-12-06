@@ -1,0 +1,5 @@
+• Créez une tâche depuis le calendrier : elle commence le jour choisi.
+• Une nouvelle tâche a déjà une date et une heure : un titre suffit.
+• Choisissez un cycle de concentration en créant une tâche, et changez-le en la modifiant.
+• Les formulaires disent ce qui manque au lieu de griser le bouton.
+• Le budget s'ouvre aussitôt, et l'import d'un relevé bancaire est expliqué plus simplement.

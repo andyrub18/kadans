@@ -81,9 +81,11 @@ fun PhoneCalendarOffer(modifier: Modifier = Modifier, calendar: PhoneCalendar = 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = calendar::offerDeclined) { Text(c.notNow) }
+        // On the left, "Turn on" first: on a phone the calendar's floating + stands at the bottom right, over where the
+        // buttons of a card near the bottom would be, and the month above does not scroll them away from it.
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Start) {
             TextButton(onClick = calendar::turnOn) { Text(c.turnOn) }
+            TextButton(onClick = calendar::offerDeclined) { Text(c.notNow) }
         }
     }
 }

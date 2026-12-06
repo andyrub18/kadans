@@ -28,6 +28,7 @@ import app.kadans.ui.softShadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -577,7 +578,8 @@ private fun TemplatePickerDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(s.close) } },
         title = { Text(s.cycleDialogTitle) },
         text = {
-            Column {
+            // However many cycles there are: the list scrolls inside the dialog instead of running off the screen.
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 TextButton(onClick = { onPick(null) }) { Text(s.cycleNone) }
                 content.templates.forEach { template ->
                     TextButton(onClick = { onPick(template.id) }) { Text(template.name) }

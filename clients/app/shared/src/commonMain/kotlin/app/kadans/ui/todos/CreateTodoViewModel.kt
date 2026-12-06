@@ -199,16 +199,19 @@ data class CreateTodoUiState(
 
 /**
  * [draft]: a title and a description to start from (a text another app shared); the person changes them as any other.
- * The form opens on a date and a time already ([defaultStart] of [now] in [zone]): a title is all it needs.
+ * The form opens on a date and a time already ([startOn] of [day], the day picked in the calendar, at [now] in
+ * [zone]): a title is all it needs.
  */
 class CreateTodoViewModel(
     private val api: KadansApi,
     draft: TodoDraft? = null,
     now: Instant = Clock.System.now(),
-    zone: TimeZone = TimeZone.currentSystemDefault(),
+    /** Where the form's wall-clock times are: its start, and what "Create" checks and sends. One zone throughout. */
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
+    day: LocalDate? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
-        defaultStart(now, zone).let { start ->
+        startOn(day, now, zone).let { start ->
             CreateTodoUiState(title = draft?.title.orEmpty(), description = draft?.description.orEmpty(), date = start.date, time = start.time)
         },
     )
@@ -236,12 +239,12 @@ class CreateTodoViewModel(
 
     fun submit() {
         val current = _state.value
-        if (!current.canSubmit || !ruleReady(current, TimeZone.currentSystemDefault(), Clock.System.now())) return
+        if (!current.canSubmit || !ruleReady(current, zone, Clock.System.now())) return
 
         _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
-                val timeZone = TimeZone.currentSystemDefault()
+                val timeZone = zone
                 // A cycle made here is kept in the form: a second press after a failed save does not make another.
                 val cycle = if (!current.focus) null else current.shownCycleId ?: DefaultCycle.of(api, current.cycles).also { made ->
                     _state.update { it.copy(cycles = it.cycles.ifEmpty { listOf(made) }) }
@@ -279,6 +282,21 @@ class CreateTodoViewModel(
                 nextHour.hour in DAYTIME -> nextHour
                 nextHour.hour < DAYTIME.first -> LocalDateTime(nextHour.date, MORNING)
                 else -> LocalDateTime(nextHour.date.plus(1, DateTimeUnit.DAY), MORNING)
+            }
+        }
+
+        /**
+         * Where a todo made from a day of the calendar starts: a later day at 9:00; today at the next whole hour, at
+         * night too, since today was chosen (from 23:00 on there is none left: 9:00 the next morning). A day gone by,
+         * or none, opens as the form does from Home ([defaultStart]): a todo cannot start in the past.
+         */
+        fun startOn(day: LocalDate?, now: Instant, zone: TimeZone): LocalDateTime {
+            val local = now.toLocalDateTime(zone)
+            return when {
+                day == null || day < local.date -> defaultStart(now, zone)
+                day > local.date -> LocalDateTime(day, MORNING)
+                local.hour < 23 -> LocalDateTime(day, LocalTime(local.hour + 1, 0))
+                else -> defaultStart(now, zone)
             }
         }
 

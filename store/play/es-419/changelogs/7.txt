@@ -1,0 +1,5 @@
+• Crea una tarea desde el calendario: empieza el día que elegiste.
+• Una nueva tarea ya tiene fecha y hora: basta con un título.
+• Elige un ciclo de enfoque al crear una tarea y cámbialo al editarla.
+• Los formularios te dicen qué falta en lugar de desactivar el botón.
+• El presupuesto se abre al instante, y la importación de un estado de cuenta se explica de forma más sencilla.

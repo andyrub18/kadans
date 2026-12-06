@@ -1175,18 +1175,38 @@ installing on real devices second, hosting last.
       - [x] A focus cycle chosen where the todo is made: "Work on it in focus sessions" in the create and edit forms,
         the person's cycles as pills (the classic one made at "Create" for someone with none); the todo's page still
         changes it (ARCHITECTURE → "Pomodoro"). The API already took the cycle; nothing changed on the server.
-      - [ ] Budget slow to appear with no data: its screen waited for six requests, one after another, at every
-        visit. Built on its own branch and pull request (`phase-8/budget-overview`, its entry under "Fixed along the
-        way"): ticked here when it is merged.
-      - [ ] "Import a statement" reads confusingly: too technical for most people, in the owner's reading. Set aside
-        for now (the owner, 2026-12-04: no better wording in view yet). Seen meanwhile, for when it comes back:
-        "account" means the Kadans account and a budget account one line apart, four file formats open the first
-        sentence, and "lines", "movements" and "booked" name one thing.
+      - [x] Budget slow to appear with no data: its screen waited for six requests, one after another, at every
+        visit. One request now, the months kept in memory, the current one fetched as the app opens (#131, its entry
+        under "Fixed along the way"); deployed 2026-12-05.
+      - [x] "Import a statement" read confusingly: too technical for most people, in the owner's reading. Set aside
+        on 2026-12-04, then reworded at their word on 2026-12-06 (the English and French they approved; the Kreyòl
+        and Spanish written from them): the four formats left the first sentence (CSV or OFX only where the bank
+        asks, and in the messages for a file that cannot be read), and "account" means only the budget's ("Which
+        account is this statement from?", kept movements "added to your budget"). The title is "Import a bank
+        statement". Left as they were: the later screens' "lines", "movements" and "booked".
       Checked for the first two: the app's tests (605, among them `TodoFormStartAndFocusTests`) and the iPhone's
       metadata compile; the forms drawn offscreen at 360 dp in French (light) and Spanish (dark), and at a computer's
       width: opened on a date, a press without a title, the cycles, the edit form with the todo's cycle, a movement
       without an amount. Not checked: on a phone, Kreyòl's reading, a reminder's "Start focus" for a todo made with a
       cycle (the server's, unchanged).
+- [ ] Version 1.4.0 (prepared 2026-12-05): the closed test's second round (above: a new todo opens on a date and
+      takes a focus cycle, no form's button is grey, the budget opens at once). Play's version code 6 went to the
+      internal track on 2026-12-05 and the owner tested it ("kind of good UX"); code 7 adds what that test and a
+      tester asked for (2026-12-06): a todo made from a day of the calendar (the form on that day, back to it once
+      made), the cycles as one field with a list from six of them (pills up to five), the todo page's cycle dialog
+      scrolling, the statement import reworded (above), and a page title too long for its header taking two lines
+      instead of being cut. Retaking the stores' pictures for it (ten: the calendar with its new + in three languages
+      and the budget's import link in two, for each store) showed the + covering the phone calendar offer's "Turn on"
+      on a phone, whose calendar does not scroll as a whole: the offer's buttons moved to the left, and the day's list
+      leaves room under its last todo. And CI, which runs in UTC, found the new-todo form's view model using two time
+      zones: it opened in the one it was given and checked "Create" in the machine's, so a test built in Port-au-Prince
+      time waited forever on a "Create" that did nothing, once the afternoon's start had passed in UTC (it had passed by
+      luck at night). One zone throughout now; on a device both were its own, so the app behaved the same. The server it needs (the budget's overview) went out
+      first, on 2026-12-05: an app built from here on an older server would show an error on the budget screen.
+      Release notes in four languages (`clients/app/releases/1.4.0.json`, Play's `changelogs/7.txt`); no
+      `minimumVersion`, since older apps keep working with the server. The stores' pictures stay: none shows what
+      changed (the new-todo form is in neither set, and the todo's own page did not change). OWNER-CHECKLIST →
+      v1.4.0 has the order: the test from Play's internal track, then the tag, Partner Center and Play's closed test.
 
 Nice-to-have hardening
 

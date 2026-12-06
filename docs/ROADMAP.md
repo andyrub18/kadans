@@ -1198,7 +1198,10 @@ installing on real devices second, hosting last.
       instead of being cut. Retaking the stores' pictures for it (ten: the calendar with its new + in three languages
       and the budget's import link in two, for each store) showed the + covering the phone calendar offer's "Turn on"
       on a phone, whose calendar does not scroll as a whole: the offer's buttons moved to the left, and the day's list
-      leaves room under its last todo. The server it needs (the budget's overview) went out
+      leaves room under its last todo. And CI, which runs in UTC, found the new-todo form's view model using two time
+      zones: it opened in the one it was given and checked "Create" in the machine's, so a test built in Port-au-Prince
+      time waited forever on a "Create" that did nothing, once the afternoon's start had passed in UTC (it had passed by
+      luck at night). One zone throughout now; on a device both were its own, so the app behaved the same. The server it needs (the budget's overview) went out
       first, on 2026-12-05: an app built from here on an older server would show an error on the budget screen.
       Release notes in four languages (`clients/app/releases/1.4.0.json`, Play's `changelogs/7.txt`); no
       `minimumVersion`, since older apps keep working with the server. The stores' pictures stay: none shows what

@@ -206,7 +206,8 @@ class CreateTodoViewModel(
     private val api: KadansApi,
     draft: TodoDraft? = null,
     now: Instant = Clock.System.now(),
-    zone: TimeZone = TimeZone.currentSystemDefault(),
+    /** Where the form's wall-clock times are: its start, and what "Create" checks and sends. One zone throughout. */
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
     day: LocalDate? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
@@ -238,12 +239,12 @@ class CreateTodoViewModel(
 
     fun submit() {
         val current = _state.value
-        if (!current.canSubmit || !ruleReady(current, TimeZone.currentSystemDefault(), Clock.System.now())) return
+        if (!current.canSubmit || !ruleReady(current, zone, Clock.System.now())) return
 
         _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
-                val timeZone = TimeZone.currentSystemDefault()
+                val timeZone = zone
                 // A cycle made here is kept in the form: a second press after a failed save does not make another.
                 val cycle = if (!current.focus) null else current.shownCycleId ?: DefaultCycle.of(api, current.cycles).also { made ->
                     _state.update { it.copy(cycles = it.cycles.ifEmpty { listOf(made) }) }

@@ -1,0 +1,5 @@
+• Create a task from the calendar: it starts on the day you picked.
+• A new task already has a date and a time: a title is all it needs.
+• Choose a focus cycle when you create a task, and change it when you edit it.
+• Forms tell you what is missing instead of greying out the button.
+• The budget opens at once, and importing a bank statement is explained more simply.

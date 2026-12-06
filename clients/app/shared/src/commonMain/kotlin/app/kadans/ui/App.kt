@@ -24,6 +24,7 @@ import app.kadans.i18n.LanguageController
 import app.kadans.i18n.LocalStrings
 import app.kadans.realtime.KadansRealtime
 import app.kadans.reminders.LocalReminders
+import app.kadans.sync.DataArea
 import app.kadans.sync.DataChanges
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -56,6 +57,8 @@ import app.kadans.ui.pomodoro.PomodoroScreen
 import app.kadans.ui.auth.KeepAccountScreen
 import app.kadans.ui.billing.PaywallScreen
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 
@@ -72,7 +75,11 @@ data object HomeRoute
 
 /** A phone whose account has no subscription (once they are required): subscribe, restore, or sign out. */
 data object PaywallRoute
-data object CreateTodoRoute
+/**
+ * The form for a new todo. From a day of the calendar it opens on [day] ([CreateTodoViewModel.startOn]) and, once the
+ * todo is made, goes back to the calendar ([fromCalendar]), where it shows; from Home it opens the new todo's page.
+ */
+data class CreateTodoRoute(val day: kotlinx.datetime.LocalDate? = null, val fromCalendar: Boolean = false)
 
 /**
  * The form for a new todo, filled in from a text another app shared (ARCHITECTURE → "Share to Kadans"). Opened by that
@@ -366,7 +373,7 @@ private fun KadansNav(
                     Destination(
                         MainTab.Home,
                         s.dates.today,
-                        AddAction(s.newTodo) { backStack.add(CreateTodoRoute) },
+                        AddAction(s.newTodo) { backStack.add(CreateTodoRoute()) },
                         subtitle = LocalDates.current.long(today, today),
                     ) { modifier ->
                         HomeScreen(
@@ -394,8 +401,16 @@ private fun KadansNav(
                     Destination(MainTab.Focus, LocalStrings.current.nav.focus) { modifier -> FocusScreen(modifier) }
                 }
                 is CalendarRoute -> NavEntry(key) {
-                    Destination(MainTab.Calendar, LocalStrings.current.calendar) { modifier ->
-                        CalendarScreen(onOpenTodo = { todoId -> backStack.add(TodoDetailRoute(todoId)) }, modifier = modifier)
+                    val s = LocalStrings.current
+                    // The day picked is the new todo's (a tester asked to make one from the calendar). The screen's own
+                    // view model, the one CalendarScreen takes: the entry holds one of each.
+                    val calendar = koinViewModel<app.kadans.ui.calendar.CalendarViewModel>()
+                    Destination(
+                        MainTab.Calendar,
+                        s.calendar,
+                        AddAction(s.newTodo) { backStack.add(CreateTodoRoute(calendar.state.value.selected, fromCalendar = true)) },
+                    ) { modifier ->
+                        CalendarScreen(onOpenTodo = { todoId -> backStack.add(TodoDetailRoute(todoId)) }, modifier = modifier, viewModel = calendar)
                     }
                 }
                 is BudgetRoute -> NavEntry(key) {
@@ -443,9 +458,15 @@ private fun KadansNav(
                     )
                 }
                 is CreateTodoRoute -> NavEntry(key) {
+                    val dataChanges = koinInject<DataChanges>()
                     CreateTodoScreen(
-                        onCreated = { todoId -> backStack.removeLastOrNull(); backStack.add(TodoDetailRoute(todoId)) },
+                        onCreated = { todoId ->
+                            backStack.removeLastOrNull()
+                            // Back on the calendar's day, the new todo on it at once, with or without the hub.
+                            if (key.fromCalendar) dataChanges.changed(DataArea.Todos) else backStack.add(TodoDetailRoute(todoId))
+                        },
                         onBack = { backStack.removeLastOrNull() },
+                        viewModel = koinViewModel(key = "create-${key.day}-${key.fromCalendar}") { parametersOf(*listOfNotNull(key.day).toTypedArray()) },
                     )
                 }
                 is SharedTodoRoute -> NavEntry(key) {

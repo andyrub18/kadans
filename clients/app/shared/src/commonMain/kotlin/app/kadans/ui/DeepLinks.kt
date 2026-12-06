@@ -28,7 +28,7 @@ fun parseDeepLink(link: String?): Any? {
         // A reminder's todo, or its focus session. Only an id: anything else in the path is not a link this app made.
         "todos" -> {
             // The widget's "+": a new todo. With a title or a description: another app's share, the form filled in.
-            if (path == "new") return sharedTodo(url) ?: CreateTodoRoute
+            if (path == "new") return sharedTodo(url) ?: CreateTodoRoute()
             val parts = path.split('/')
             val todoId = Uuid.parseOrNull(parts[0])?.toString() ?: return null
             when (parts.drop(1)) {

@@ -247,7 +247,7 @@ itself: `share/SharedText` (the text read as a title and a description, cleaned 
 trusted), `SharedTodoRoute` and `SharedTodoScreen` (alone on the screen, back to the other app when done, the session and
 the paywall first; ARCHITECTURE → "Share to Kadans"). A todo's title holds 500 characters and its description 4,000
 (`TodosApi.TITLE_LENGTH`, `DESCRIPTION_LENGTH`, the server's `Todo.Max…`): a form field for either stops there. A bank
-statement comes into the budget (Budget → "Import a statement"; desktop and Android) read on the device and never
+statement comes into the budget (Budget → "Import a bank statement"; desktop and Android) read on the device and never
 sent: `statement/` (CSV, OFX and camt.053 read as banks write them, pure and tested: a CSV file's columns are guessed
 and the person confirms, the standards need no guess; the keys that name a line so an account books it once), `ui/budget/StatementImportViewModel` and `StatementImportScreen` (the file, a CSV file's columns, the
 lines to check); only the lines kept go to the server. Never upload the file, never trust its text (plain, cut:

@@ -214,7 +214,8 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 /**
  * The top of a page opened over the app's frame (Settings, the notifications): [BackButton] on the left, the page's
  * [title] in the middle of the page, and [action] on the right when the page has one. A title too long to stand in the
- * middle takes the room between the two instead, so that it is cut as late as it can be.
+ * middle takes the room between the two instead, and a second line there ("Importer un relevé bancaire" beside "Retour"
+ * at 360 dp), as a form's title does, so that it is cut as late as it can be.
  */
 @Composable
 fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
@@ -224,7 +225,7 @@ fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier,
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },

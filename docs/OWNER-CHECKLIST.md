@@ -373,6 +373,44 @@ What you chose: the marimba, reminders like an alarm (asked once, with a switch)
       submission with that release's `kadans-microsoft-store-x64.msix`. Android takes it with its next upload.
       Tagged and released 2026-11-12 (GitHub's release `v1.1.1`); its `.msix` went to Partner Center the same day,
       and Microsoft certified it: the Store's copy works (2026-11-18).
+- [ ] v1.4.0 (prepared 2026-12-05): the closed test's second round. A new todo opens on a date and can take its focus
+      cycle in the form, no form's button is grey any more, and the budget opens at once; after your first test
+      (code 6), a todo made from a day of the calendar, the cycles as a list when there are many, and the statement
+      import said plainly. Play's version code **7** (code 6 was the first test build, on the internal track only). In
+      this order:
+      1. **The server**: nothing left to do. `main` with the budget's overview was deployed on 2026-12-05, before
+         this version, as it must be: this app asks the server for it, and an older server would show an error on
+         the budget screen. Code 7 changes nothing on the server.
+      2. **Android, by Play's internal testing track**: code 6 is there since 2026-12-05 and you tested it ("kind of
+         good UX"). Next, the bundle I built from this version's branch with what that test asked for,
+         `~/Desktop/kadans-release/kadans-1.4.0-code7.aab` (version code 7, the production server, your upload key;
+         DEPLOYMENT → Building the apps). Test and release → Testing → Internal testing → Create new release → upload
+         it → release notes from `store/play/<language>/changelogs/7.txt` (English, French and Spanish) → Save →
+         Review → Start rollout. Then update Kadans on your phone from Play.
+      3. **What to see** on the phone (and on the computer, run from `main`, if you like). From code 6, seen by you:
+         the date filled in, "Create" saying what is missing, the cycle in the form. New in code 7:
+         - [ ] Calendar: tap a day a week ahead, then "+ New todo": the form is on that day at 9:00. Create it: you
+               are back on that day, and the todo is on it. On today: the next whole hour. On a day gone by: the
+               form opens as from Home (a todo cannot start in the past). Home's "+ New todo" still opens the new
+               todo's page after "Create".
+         - [ ] With six cycles or more (make a few in Focus → Cycles): "Work on it in focus sessions" shows one
+               "Cycle" field; tap it and the list opens, scrolls, and takes your choice. Nobody has seen that list
+               open yet (my offscreen drawing cannot tap it). Five or fewer: the pills, as before. On a todo's page,
+               "Change" with many cycles: the list scrolls instead of running off the screen.
+         - [ ] Budget → "Import a bank statement": the first screen's new sentences, in French and in Kreyòl (a
+               native reading: I wrote the Kreyòl and the Spanish from your approved English and French). The
+               title takes two lines beside "Retour" instead of being cut.
+         - [ ] Still from code 6, if you have a second account: sign out, sign in with it, open Budget: its own
+               month, never the first account's.
+      4. **Satisfied**: `git tag v1.4.0 && git push origin v1.4.0` on the merged `main` (DEPLOYMENT → Releasing the
+         desktop app: the Linux and Windows installers, about 20 minutes), a new Partner Center submission with that
+         release's `.msix`, and the same Play bundle **promoted** to the closed test (never uploaded again: Play
+         takes a version code once). A fix found while testing is a new bundle with code 8.
+      The stores' pictures stay as they are, but one detail: Play's budget picture (`7-budget.png`) shows the old
+      button, "Import a statement", where the app now says "Import a bank statement". And the listing's long
+      description still names four file formats (`store/play/<language>/full_description.txt`). Both are yours to
+      decide: I changed neither. 1.3.0's own steps left for you (Partner Center, the promotion, the pictures and
+      Spanish listings, below) still apply; this version's submission can carry them.
 - [ ] v1.3.0 (prepared 2026-11-24): the new look, the sounds and Spanish. Play's version code 5 (code 4 was the
       first test build, on the internal track only; five things found with it on a real phone were fixed, below). In
       this order:

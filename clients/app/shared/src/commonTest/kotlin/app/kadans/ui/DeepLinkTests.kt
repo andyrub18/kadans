@@ -34,8 +34,8 @@ class DeepLinkTests {
         assertEquals(SharedTodoRoute("Pay the school", ""), parseDeepLink(sharedTodoLink(TodoDraft("Pay the school", ""))))
         assertEquals(SharedTodoRoute("", "notes"), parseDeepLink(sharedTodoLink(TodoDraft("", "notes"))))
         // Nothing in it: the plain form, as the widget's "+".
-        assertEquals(CreateTodoRoute, parseDeepLink(NEW_TODO_LINK))
-        assertEquals(CreateTodoRoute, parseDeepLink("$NEW_TODO_LINK?title=&description=%20"))
+        assertEquals(CreateTodoRoute(), parseDeepLink(NEW_TODO_LINK))
+        assertEquals(CreateTodoRoute(), parseDeepLink("$NEW_TODO_LINK?title=&description=%20"))
     }
 
     @Test
@@ -68,9 +68,9 @@ class DeepLinkTests {
 
     @Test
     fun theWidgetsPlusOpensTheFormForANewTodoWithASessionOnly() {
-        assertEquals(CreateTodoRoute, parseDeepLink(NEW_TODO_LINK))
-        assertTrue(opensWith(CreateTodoRoute, signedIn = true))
-        assertFalse(opensWith(CreateTodoRoute, signedIn = false))
+        assertEquals(CreateTodoRoute(), parseDeepLink(NEW_TODO_LINK))
+        assertTrue(opensWith(CreateTodoRoute(), signedIn = true))
+        assertFalse(opensWith(CreateTodoRoute(), signedIn = false))
         // "new" is the whole path: nothing rides along with it.
         assertNull(parseDeepLink("kadans://todos/new/focus"))
         assertNull(parseDeepLink("kadans://todos/newer"))

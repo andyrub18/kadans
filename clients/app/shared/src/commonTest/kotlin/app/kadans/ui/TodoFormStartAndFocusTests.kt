@@ -30,6 +30,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -84,6 +85,36 @@ class TodoFormStartAndFocusTests {
             LocalDateTime(LocalDate(2027, 1, 1), LocalTime(9, 0)),
             CreateTodoViewModel.defaultStart(at(LocalDate(2026, 12, 31), 23, 30), portAuPrince),
         )
+    }
+
+    @Test
+    fun a_todo_made_from_a_calendar_day_starts_on_that_day() {
+        val today = LocalDate(2026, 12, 6)
+        fun start(day: LocalDate?, hour: Int, minute: Int = 0) = CreateTodoViewModel.startOn(day, at(today, hour, minute), portAuPrince)
+
+        // A later day: at 9:00.
+        assertEquals(LocalDateTime(LocalDate(2026, 12, 18), LocalTime(9, 0)), start(LocalDate(2026, 12, 18), 14, 20))
+        // Today, chosen: the next whole hour, at night too; from 23:00 none is left today.
+        assertEquals(LocalDateTime(today, LocalTime(15, 0)), start(today, 14, 20))
+        assertEquals(LocalDateTime(today, LocalTime(23, 0)), start(today, 22, 10))
+        assertEquals(LocalDateTime(LocalDate(2026, 12, 7), LocalTime(9, 0)), start(today, 23, 30))
+        // A day gone by, or none: as from Home (a todo cannot start in the past).
+        assertEquals(CreateTodoViewModel.defaultStart(at(today, 14, 20), portAuPrince), start(LocalDate(2026, 12, 1), 14, 20))
+        assertEquals(CreateTodoViewModel.defaultStart(at(today, 22, 10), portAuPrince), start(null, 22, 10))
+
+        val form = CreateTodoViewModel(KadansApi.create("http://test", engine = MockEngine { respond("[]", HttpStatusCode.OK, jsonHeaders) }),
+            null, at(today, 14, 20), portAuPrince, day = LocalDate(2026, 12, 18))
+        assertEquals(LocalDate(2026, 12, 18), form.state.value.date)
+        assertEquals(LocalTime(9, 0), form.state.value.time)
+    }
+
+    @Test
+    fun a_few_cycles_are_pills_and_many_a_list() {
+        fun cycles(n: Int) = (1..n).map { app.kadans.api.model.PomodoroTemplateResponse("c$it", "Cycle $it", emptyList(), Clock.System.now(), Clock.System.now()) }
+
+        assertFalse(app.kadans.ui.todos.FocusChooser.asList(cycles(0)))
+        assertFalse(app.kadans.ui.todos.FocusChooser.asList(cycles(app.kadans.ui.todos.FocusChooser.PILLS_AT_MOST)))
+        assertTrue(app.kadans.ui.todos.FocusChooser.asList(cycles(app.kadans.ui.todos.FocusChooser.PILLS_AT_MOST + 1)))
     }
 
     @Test

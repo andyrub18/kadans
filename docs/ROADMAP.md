@@ -1195,7 +1195,10 @@ installing on real devices second, hosting last.
       tester asked for (2026-12-06): a todo made from a day of the calendar (the form on that day, back to it once
       made), the cycles as one field with a list from six of them (pills up to five), the todo page's cycle dialog
       scrolling, the statement import reworded (above), and a page title too long for its header taking two lines
-      instead of being cut. The server it needs (the budget's overview) went out
+      instead of being cut. Retaking the stores' pictures for it (ten: the calendar with its new + in three languages
+      and the budget's import link in two, for each store) showed the + covering the phone calendar offer's "Turn on"
+      on a phone, whose calendar does not scroll as a whole: the offer's buttons moved to the left, and the day's list
+      leaves room under its last todo. The server it needs (the budget's overview) went out
       first, on 2026-12-05: an app built from here on an older server would show an error on the budget screen.
       Release notes in four languages (`clients/app/releases/1.4.0.json`, Play's `changelogs/7.txt`); no
       `minimumVersion`, since older apps keep working with the server. The stores' pictures stay: none shows what

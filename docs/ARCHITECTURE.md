@@ -1296,7 +1296,10 @@ because the logo is a purple clock; a break is green. Nothing was copied from an
   form opens on the day picked (`CreateTodoViewModel.startOn`: a later day at 9:00, today at the next whole hour even
   at night, a day gone by as from Home, since a todo cannot start in the past); once made, the person is back on that
   day, the todo on it at once (`DataChanges.changed`), where from Home they land on the todo's page
-  (`CreateTodoRoute.fromCalendar`). A page's title too long for the middle of `PageHeader` takes a second line rather
+  (`CreateTodoRoute.fromCalendar`). On a phone that + floats at the bottom right of a screen that does not scroll as
+  a whole (the month stays, only the day's list scrolls): the offer to show the phone's calendar has its buttons on
+  the left ("Turn on" first), where the + never covers them, and the day's list leaves `FabClearance` under its last
+  todo, as Home's and Budget's do. A page's title too long for the middle of `PageHeader` takes a second line rather
   than being cut ("Importer un relevé bancaire" beside "Retour" at 360 dp).
 - **Home says how the day is going.** A ring and "2 of 4 done" with what comes next (`home/TodayProgress`, pure),
   over the day's todos, each with a circle that marks it done, the done ones struck through and kept in the count.

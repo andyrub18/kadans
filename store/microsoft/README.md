@@ -27,3 +27,11 @@ when a screen in them changes. The app takes the computer's time zone, and the a
 evening, the Java process is given a zone where the day is starting (`-Duser.timezone=Asia/Dhaka`, the account
 seeded with the same), so that today's todos are still ahead; Settings, the one screen that names the zone, is drawn
 by a second run in the zone it should show.
+
+Retaken for 1.4.0 (2026-12-06): the calendar (its new "+ New todo", top right) in the three languages and the budget
+in dark mode ("Import a bank statement") in English and French; the Spanish budget's link did not change. Taken in the
+afternoon of the 6th, so the calendar shows December and the budget its demo November. Two things the drawing needs,
+which the app does not: the scene's clock must move with each frame (`render(nanoTime)`; at time 0 an animation, a
+tap's ripple, never ends), and the app must be told it is in touch mode (`LocalInputModeManager`), or a clicked button
+keeps the focus and draws its ring on the picture. The PNGs are flattened to 24 bits (`tools/store/play.py crop` does
+it, and leaves a 16:9 picture whole).

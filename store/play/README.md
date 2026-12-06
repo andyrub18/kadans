@@ -32,7 +32,10 @@ changes.
 The eight, as of 1.3 (2026-11-25, the new look): Home, the widget on a home screen, a reminder ringing with its
 buttons, the question "How should reminders reach you?" (like an alarm, like a notification), a focus session, the
 calendar, the budget month, its limits with the recurring salary and "Import a statement". The todo's own page left
-the set to make room for the sounds; the Microsoft Store's set has it. How they are made on the emulator:
+the set to make room for the sounds; the Microsoft Store's set has it. For 1.4 (2026-12-06), two were retaken in a
+fresh demo account, the rest being unchanged: the calendar (its new floating +) in the three languages, and the
+budget's limits ("Import a bank statement", scrolled so that the French link stands clear of the +) in English and
+French. Taken on the 6th, the calendar shows December and its day; the budget, the demo's November. How they are made on the emulator:
 
 - **The day.** Home wants today's todos still ahead, and the script puts the first one 45 minutes from now. Taken in
   the evening, the account and the phone are given a time zone where the day is starting (`seed_demo.py --time-zone

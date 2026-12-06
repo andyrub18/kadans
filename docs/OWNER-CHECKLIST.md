@@ -390,7 +390,8 @@ What you chose: the marimba, reminders like an alarm (asked once, with a switch)
       3. **What to see** on the phone (and on the computer, run from `main`, if you like). From code 6, seen by you:
          the date filled in, "Create" saying what is missing, the cycle in the form. New in code 7:
          - [ ] Calendar: tap a day a week ahead, then "+ New todo": the form is on that day at 9:00. Create it: you
-               are back on that day, and the todo is on it. On today: the next whole hour. On a day gone by: the
+               are back on that day, and the todo is on it. On a phone, the offer "Show this phone's calendar here?"
+               has its buttons on the left now, "Turn on" first: the round + covered "Turn on" where they were. On today: the next whole hour. On a day gone by: the
                form opens as from Home (a todo cannot start in the past). Home's "+ New todo" still opens the new
                todo's page after "Create".
          - [ ] With six cycles or more (make a few in Focus → Cycles): "Work on it in focus sessions" shows one
@@ -406,11 +407,19 @@ What you chose: the marimba, reminders like an alarm (asked once, with a switch)
          desktop app: the Linux and Windows installers, about 20 minutes), a new Partner Center submission with that
          release's `.msix`, and the same Play bundle **promoted** to the closed test (never uploaded again: Play
          takes a version code once). A fix found while testing is a new bundle with code 8.
-      The stores' pictures stay as they are, but one detail: Play's budget picture (`7-budget.png`) shows the old
-      button, "Import a statement", where the app now says "Import a bank statement". And the listing's long
-      description still names four file formats (`store/play/<language>/full_description.txt`). Both are yours to
-      decide: I changed neither. 1.3.0's own steps left for you (Partner Center, the promotion, the pictures and
-      Spanish listings, below) still apply; this version's submission can carry them.
+      5. **The stores' pictures that show what changed**, retaken on 2026-12-06 (ten; the others stay):
+         - [ ] Play Console → Main store listing (and French, Spanish under Manage translations): replace the sixth
+               picture, the calendar, with `store/play/<language>/images/phoneScreenshots/6-calendar.png` (it shows
+               the new +), and in English and French the eighth, `8-budget-limits.png` ("Import a bank statement").
+               The Spanish eighth did not change.
+         - [ ] Partner Center → this version's submission → Store listings: the third picture, `3-calendar.png`, in
+               English, French and Spanish, and the sixth, `6-budget-dark.png`, in English and French
+               (`store/microsoft/<language>/screenshots/`).
+         - [ ] Look at them first: they were taken on the 6th, so the calendar shows December while Home's picture
+               still shows a November day.
+      The listing's long description still names four file formats (`store/play/<language>/full_description.txt`):
+      yours to decide, I did not change it. 1.3.0's own steps left for you (Partner Center, the promotion, the
+      pictures and Spanish listings, below) still apply; this version's submission can carry them.
 - [ ] v1.3.0 (prepared 2026-11-24): the new look, the sounds and Spanish. Play's version code 5 (code 4 was the
       first test build, on the internal track only; five things found with it on a real phone were fixed, below). In
       this order:

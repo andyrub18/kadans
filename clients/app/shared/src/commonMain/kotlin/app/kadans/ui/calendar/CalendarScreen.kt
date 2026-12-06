@@ -123,7 +123,12 @@ fun CalendarScreen(
             if (items.isEmpty()) {
                 Text(s.nothingHere, style = MaterialTheme.typography.bodyMedium)
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
+            // Room under the last one: on a phone the floating + would cover it otherwise, as Home's and Budget's lists.
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = app.kadans.ui.FabClearance),
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
                 items(
                     items,
                     key = {

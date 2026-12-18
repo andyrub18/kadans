@@ -1214,6 +1214,15 @@ Nice-to-have hardening
 
 ## Fixed along the way
 
+- .NET 10.0.16 (2026-12-18): Microsoft published two denial-of-service advisories (CVE-2026-133289 in ASP.NET Core
+  and Identity, CVE-2026-128145 in the runtime, `System.Text.Json` and `Microsoft.Bcl.Cryptography`), fixed in 10.0.16.
+  The NuGet audit turned them into restore errors, so `main` itself no longer built, locally, in CI or in the image.
+  The Microsoft packages went from 10.0.13 to 10.0.16 as a set, `Microsoft.OpenApi` and `SQLitePCLRaw.lib.e_sqlite3`
+  to the versions those need (2.13.0, 2.1.14), and `Microsoft.Bcl.Cryptography`, which the JWT handler brings at
+  10.0.2, is pinned to 10.0.16 through the Identity module. The server ran runtime 10.0.15, also concerned: the deploy
+  pulls the newest `aspnet:10.0` image on every build (`pull: true`), so the next deploy brings 10.0.16. Checked: the
+  server's tests (403) and the production image built.
+
 - The budget screen slow to appear, even empty (the closed test's second round, 2026-12-04): it waited for six
   requests one after another, at every visit. Measured on a scratch API (`kadans_perf`, an empty account and one with
   three accounts, eight categories, three limits, 60 movements and two rules): the server's work was 7 to 11 ms for

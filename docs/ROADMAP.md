@@ -804,9 +804,25 @@ installing on real devices second, hosting last.
           the iPhone build shows no paywall (it has no way to sell), and the server still gates its pushes.
         - [ ] Terms of Use and Privacy Policy pages at `kadansplanning.com/terms` and `/privacy`: the paywall
           links there already (`config/LegalLinks.kt`).
-        - [x] Free accounts, kept by an admin with `tools/admin/free_accounts.py` (by username or confirmed address,
+        - [x] Free accounts, kept by an admin in the admin console, `tools/Kadans.Admin` (by username or confirmed address,
           stored by id, no restart): the testers Google requires before production
           (12 for 14 days on a new personal account) and its reviewers never pay, even with subscriptions on.
+        - [x] Switched on in production (2026-12-18): the Play product (2026-11-09), real-time notifications through
+          Pub/Sub (Play's test notification answered 204), the Play Developer API key, 12 free accounts, then
+          `BILLING_REQUIRED=true`. The first real purchase (a license tester) is still to come.
+- [x] The admin console (2026-12-18, the owner's idea): `tools/Kadans.Admin`, a .NET console app (Spectre.Console)
+      where an admin signs in once (password, two-factor code) and works from a menu: find accounts (a new admin
+      search, `GET /users`), an account's page with its subscription (`GET /billing/accounts/{id}`), free accounts
+      several at once, deactivation (the username typed to confirm; never one's own), the subscriptions at a glance
+      (`GET /billing/summary`) and the server's health. It replaces `tools/admin/free_accounts.py`, which asked for the
+      password and the code at every run, and the SQL that listed the accounts. Not a web panel: a page that manages
+      accounts would sit on the internet; monitoring stays in Grafana, behind its SSH tunnel. The session is the
+      process's only, refreshed once when it runs out and revoked on leaving (Ctrl+C too); production over https only;
+      what people wrote (names, addresses) is printed without markup or terminal codes. Checked: its tests (21, the
+      menus driven by keyboard against a fake API), the server's new endpoints' tests (6), and the console against a
+      local API with a real admin account: search, an account made free, several at once with one refused,
+      the summary, the health, the session gone after leaving. Not checked: against production (it needs the
+      deploy of this branch for the search and the summary).
 - [x] Performance at scale, the last gate before release (passed 2026-10-09, run 6): a load test on the finished backend, against a
       target to confirm (proposed: 50,000 accounts, 250,000 active todos, about 10 million occurrence rows,
       and 20,000 reminders due in the same minute, on the production server: 2 vCPU, 4 GB RAM). Pass when every
@@ -1050,7 +1066,9 @@ installing on real devices second, hosting last.
         first feedback came on 2026-11-23, three asks. Spanish; a more attractive look (a Kadans palette in place of
         Material's stock colours, then Home, Focus and Budget); and apps of one's choice blocked during focus
         (Android first, after the production launch). Each in its own branch, in that order.
-      - [ ] Production: 12 testers for 14 days, then "Apply for production" (OWNER-CHECKLIST → Subscriptions).
+      - [ ] Production: 12 testers for 14 days, then "Apply for production" (OWNER-CHECKLIST → Subscriptions). Play
+        offered it on 2026-12-16; the owner turns billing on first (the subscription in Play Console, then
+        `BILLING_REQUIRED=true` and a real test purchase, never made yet: the item under Subscriptions above).
 
 - [x] Spanish, the fourth language (2026-11-23): the closed test's testers asked for it. As Latin America writes it
       ("tú", "computadora", "monto", "estado de cuenta"), since its readers are next door and in Mexico and the
@@ -1204,9 +1222,13 @@ installing on real devices second, hosting last.
       luck at night). One zone throughout now; on a device both were its own, so the app behaved the same. The server it needs (the budget's overview) went out
       first, on 2026-12-05: an app built from here on an older server would show an error on the budget screen.
       Release notes in four languages (`clients/app/releases/1.4.0.json`, Play's `changelogs/7.txt`); no
-      `minimumVersion`, since older apps keep working with the server. The stores' pictures stay: none shows what
-      changed (the new-todo form is in neither set, and the todo's own page did not change). OWNER-CHECKLIST →
-      v1.4.0 has the order: the test from Play's internal track, then the tag, Partner Center and Play's closed test.
+      `minimumVersion`, since older apps keep working with the server. Ten of the stores' pictures were retaken for
+      it (the calendar's new + and the import's new name; below). OWNER-CHECKLIST → v1.4.0 has the order: the test
+      from Play's internal track, then the tag, Partner Center and Play's closed test.
+      - [x] Tested by the owner from Play's internal track (code 7) and tagged 2026-12-16 ("I'm satisfied"): the
+        release "Kadans 1.4.0" is published, its `.msix` version 1.4.0.0 with English, French and Spanish. Left to
+        the owner: the Partner Center submission, and code 7 to Play's closed test or to production (billing
+        first: Subscriptions).
 
 Nice-to-have hardening
 

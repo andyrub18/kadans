@@ -17,9 +17,11 @@
     <Project Path="src/Kadans.Modules.Tasks/Kadans.Modules.Tasks.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/Kadans.Admin/Kadans.Admin.csproj" />
     <Project Path="tools/Kadans.LoadTest.Seeder/Kadans.LoadTest.Seeder.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Kadans.Admin.Tests/Kadans.Admin.Tests.csproj" />
     <Project Path="tests/Kadans.Api.Tests/Kadans.Api.Tests.csproj" />
     <Project Path="tests/Kadans.Billing.Tests/Kadans.Billing.Tests.csproj" />
     <Project Path="tests/Kadans.Budget.Tests/Kadans.Budget.Tests.csproj" />

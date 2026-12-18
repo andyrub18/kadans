@@ -344,6 +344,15 @@ nano .env   # BILLING_REQUIRED=true
 docker compose up -d
 ```
 
+It can go in two steps, as it did on 2026-12-17: first the key and `PLAY_NOTIFICATIONS_SERVICE_ACCOUNT` without
+`BILLING_REQUIRED` (nothing changes for anyone: no paywall), then Play Console's "Send test notification", then
+`BILLING_REQUIRED=true` once the free accounts are in. The API logs only the requests that fail, so an accepted
+notification leaves no log line (a refused one leaves a 401 and a warning); Prometheus counts both, by status:
+
+```bash
+docker compose exec -T prometheus wget -qO- 'http://localhost:9090/api/v1/query?query=sum%20by%20(http_response_status_code)%20(http_server_request_duration_seconds_count%7Bhttp_route%3D%22%2Fbilling%2Fgoogle%2Fnotifications%22%7D)'
+```
+
 With `BILLING_REQUIRED=true` the API refuses to start if the key or the notification settings are missing. From
 then on an account without a subscription (and not a free account) cannot turn on its calendar feed, and one that had
 turned it on gives its calendars an empty calendar until it subscribes: its link is kept. The
@@ -354,22 +363,45 @@ service account) and the same URL as audience.
 
 Some accounts get their phones free, with no store involved: the closed test's testers, the account Google's
 reviewers sign in with (Play Console → App access), family. The person signs up (and confirms their address) first;
-then, from any machine with the repository:
+then an admin adds them in the admin console (below): **Free accounts → Add accounts…**, several at once
+("marie, jean, rose"), or from an account's own page. A username always finds its account; an address only once it is
+confirmed, since anyone can sign up with an address that is not theirs.
 
-```bash
-python3 tools/admin/free_accounts.py add marie              # a username, or a confirmed email address
-python3 tools/admin/free_accounts.py list
-python3 tools/admin/free_accounts.py remove marie@example.com
-```
-
-It signs in as `admin` (`--admin` for another admin account), asking for the password and the two-factor code, does
-that one thing and signs out. It talks to `https://api.kadansplanning.com` (`--api` or `KADANS_API` for another
-server). A change applies at once, without a restart: the person opens the app again, or taps "Restore my purchase"
-on the paywall, and is in; Settings then says "Free access". An address only finds an account once it is confirmed,
-since anyone can sign up with an address that is not theirs. Removing an account takes the access away at once.
+A change applies at once, without a restart: the person opens the app again, or taps "Restore my purchase" on the
+paywall, and is in; Settings then says "Free access". Removing an account takes the access away at once. Being an
+admin gives a phone nothing: only a subscription or a free account does. An admin account needs to be free only if it
+signs in on a phone (the desktop app is free for everyone). Keep one account that is not free for testing purchases:
+a free account never meets the paywall.
 
 The list lives in the database (`billing.free_accounts`), so the backups keep it. (A first version read it from
 `BILLING_FREE_ACCOUNTS` in `deploy/.env`; that is no longer read and can be deleted from it.)
+
+## The admin console
+
+An admin's tasks, from a menu, after one sign-in (password, then the two-factor code), from any machine with the
+repository and the .NET SDK:
+
+```bash
+dotnet run --project tools/Kadans.Admin                                   # production
+dotnet run --project tools/Kadans.Admin -- --api http://localhost:5199    # a server on this machine
+```
+
+- **Find accounts / Newest accounts**: by a piece of the username or address, newest first, a page of 20 at a time:
+  each one's sign-up date, whether its address is confirmed, whether it is an admin, free, deactivated, or closed and
+  waiting to be erased. An account's page adds how it signs in, how its phones stand (in, or the paywall) and its
+  subscription as the store reports it; from there, make its phones free or not, or deactivate it.
+- **Free accounts**: the list, **Add accounts…** (several at once; each one that fails says why) and **Remove
+  accounts…** (several at once, after a confirmation).
+- **Subscriptions at a glance**: whether phones need one, the accounts paid up, the free ones, the accounts by state.
+- **Server status**: `/health/live` and `/health/ready`, with their time. Graphs and logs stay in Grafana (Monitoring).
+
+It talks to the API like any client, never to the database: `GET /users` (search), `/billing/free-accounts`,
+`/billing/accounts/{id}`, `/billing/summary` and `PUT /users/{id}/deactivate`, each behind the `Admin` role. The
+session lives in the process only, is refreshed when its access token runs out, and is revoked on leaving ("Sign out
+and quit", or Ctrl+C). Production is reached over https only; plain http only for a server on this machine.
+Deactivating an account signs it out everywhere and cannot be undone from the console, so it asks for the username to
+be typed; an admin cannot deactivate their own account there. Another server: `--api <url>` or `KADANS_API`; another
+username offered at sign-in: `--admin <name>`.
 
 ## Backups
 

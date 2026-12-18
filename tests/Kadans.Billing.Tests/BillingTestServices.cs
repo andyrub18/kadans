@@ -33,6 +33,7 @@ internal static class BillingTestServices
         collection.AddSingleton<MobileAccess>();
         collection.AddScoped<Subscriptions>();
         collection.AddScoped<FreeAccounts>();
+        collection.AddScoped<AdminBilling>();
         collection.AddSingleton<FakeUserDirectory>();
         collection.AddSingleton<IUserDirectory>(provider => provider.GetRequiredService<FakeUserDirectory>());
         collection.AddScoped<SubscriptionReconcileJob>();

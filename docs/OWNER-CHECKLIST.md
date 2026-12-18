@@ -244,15 +244,17 @@ Google Play (sells in Haiti, to Haitian buyers and from a Haitian seller account
       bundle to the **internal testing** track: DEPLOYMENT → Building the apps (the key, its four Gradle
       properties, then `./gradlew :androidApp:bundleRelease -Pkadans.apiBaseUrl=https://api.kadansplanning.com`).
       It contains Play Billing, which is what unlocks Monetize → Subscriptions.
-- [ ] Monetize → Subscriptions: product id **`kadans_mobile`**, a monthly auto-renewing base plan at USD 0.99
+- [x] (2026-11-09) Monetize → Subscriptions: product id **`kadans_mobile`**, a monthly auto-renewing base plan at USD 0.99
       (let Google set the other countries' prices), and an offer with id **`trial-14d`**: a 14-day free trial
       for new subscribers. Those ids are the server's defaults (`Billing:Google:ProductId`, `TrialOfferId`).
-- [ ] Real-time developer notifications: a Pub/Sub topic in `kadans-420a7`, publish rights for
+- [x] (2026-12-17: topic `play-billing`, push subscription `play-billing-push` signed by `kadans-play-push`; Play
+      Console's test notification answered 204 by the server) Real-time developer notifications: a Pub/Sub topic in `kadans-420a7`, publish rights for
       `google-play-developer-notifications@system.gserviceaccount.com`, then a **push** subscription to
       `https://api.kadansplanning.com/billing/google/notifications` with **authentication enabled**: a service
       account of your choice (its email goes in `PLAY_NOTIFICATIONS_SERVICE_ACCOUNT`) and that same URL as the
       audience. Play Console → Monetization setup: the topic's name, then "Send test notification".
-- [ ] A service account for the Play Developer API (Google Cloud → IAM → Service accounts → create, then a JSON
+- [x] (2026-12-17: `kadans-play-api`, its key on the server; not used yet, so Play's permissions are unproven until
+      the first purchase) A service account for the Play Developer API (Google Cloud → IAM → Service accounts → create, then a JSON
       key), invited in Play Console → Users and permissions with "View financial data" and "Manage orders and
       subscriptions". Its key goes to the server as `deploy/secrets/play-developer-api.json` (DEPLOYMENT →
       Subscriptions).
@@ -260,18 +262,26 @@ Google Play (sells in Haiti, to Haitian buyers and from a Haitian seller account
       cards; a test trial lasts 3 minutes and a test month 5, ending after 6 renewals). Once a build with billing
       is on any track, a license tester's phone may also run a build installed with adb, debug ones included: the
       package name is what Google checks.
-- [ ] Then, on the server, `BILLING_REQUIRED=true` (DEPLOYMENT → Subscriptions) and a test purchase: the paywall
-      shows the price and the 14-day trial, the trial opens Home, and Settings shows its end date.
+- [x] (2026-12-18, after the 12 free accounts were in: switched on by me at your word, `.env` kept as
+      `.env.bak-20261218`) Then, on the server, `BILLING_REQUIRED=true` (DEPLOYMENT → Subscriptions).
+- [ ] A test purchase, from a fresh account that is not free, on a phone whose Google account is a license tester: the
+      paywall shows the price and the 14-day trial, the trial opens Home, and Settings shows its end date. The admin
+      console shows it too (the account's page: "free trial"; Subscriptions at a glance). The first real use of the
+      Play Developer API key: a permission error there means Play has not applied the service account's rights yet.
 - [ ] Production access. A personal developer account created after 13 November 2023 must first run a **closed
       test with at least 12 testers opted in for 14 days in a row** (organization accounts are exempt, but they
       need a company and a D-U-N-S number). The testers never pay: while `BILLING_REQUIRED=false` nobody sees a
-      paywall; once it is on, each one signs up and you add them with `tools/admin/free_accounts.py add <them>`
+      paywall; once it is on, each one signs up and you add them in the admin console (Free accounts → Add accounts…)
       (DEPLOYMENT → Subscriptions → Free accounts), then they open the app again. License testing is no use for
       them: their test subscriptions end within the hour. A tester counts once they have accepted the link and
       stay on the list: keep a few more than 12, since one who leaves before the 14 days are up can start the
       count again. Then Dashboard → **Apply for production** (Google asks about the test and how testers found it).
+      **Offered by Play on 2026-12-16**: the closed test met the requirement. Before the production release: the
+      subscription, its notifications, the service account and the switch above, then a real test purchase (the
+      app's billing was checked against a fake store only), and the free accounts added first, or the testers
+      and Google's reviewers meet the paywall.
 - [ ] Play Console → App content → App access: an account for Google's reviewers (username and password), listed
-      as a free account (`tools/admin/free_accounts.py add <it>`) so they see the whole app. Without two-factor:
+      as a free account (admin console → Free accounts) so they see the whole app. Without two-factor:
       reviewers cannot get the codes.
 
 Apple (no App Store in Haiti; the iPhone subscription is sold in the storefronts where Apple is):
@@ -407,6 +417,14 @@ What you chose: the marimba, reminders like an alarm (asked once, with a switch)
          desktop app: the Linux and Windows installers, about 20 minutes), a new Partner Center submission with that
          release's `.msix`, and the same Play bundle **promoted** to the closed test (never uploaded again: Play
          takes a version code once). A fix found while testing is a new bundle with code 8.
+         **Tagged 2026-12-16**, after your test of code 7 ("I'm satisfied"): the release "Kadans 1.4.0" is published
+         (the `.deb`, the `.rpm`, the `.msi`, `kadans-microsoft-store-x64.msix`, `latest.json`); the installed
+         desktop apps learn of it from `latest.json` within a day, and the published `.msix` is version 1.4.0.0 and
+         declares English, French and Spanish (read in the file). Left, yours:
+         - [ ] Partner Center → Kadans → a new submission → Packages: that release's
+               `kadans-microsoft-store-x64.msix`, with step 5's pictures (and 1.3.0's steps still open, below).
+         - [ ] Play Console: code 7 promoted from the internal track to the closed test, or straight to production
+               once billing is on (Subscriptions, above: billing first, then production).
       5. **The stores' pictures that show what changed**, retaken on 2026-12-06 (ten; the others stay):
          - [ ] Play Console → Main store listing (and French, Spanish under Manage translations): replace the sixth
                picture, the calendar, with `store/play/<language>/images/phoneScreenshots/6-calendar.png` (it shows

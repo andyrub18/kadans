@@ -298,7 +298,7 @@ month after a 14-day free trial, with the stores converting the price per countr
   `POST /billing/fake/purchases`) for the flows without a store; the production guard refuses it.
 - **Free accounts** have their phones without a store: the closed test's testers, Google's reviewers, family. An
   admin keeps the list (`billing.free_accounts`, by user id) through `/billing/free-accounts` (role `Admin`, so
-  behind its two-factor), with `tools/admin/free_accounts.py`. An account is found by username or by a confirmed
+  behind its two-factor), from the admin console (`tools/Kadans.Admin`). An account is found by username or by a confirmed
   address (`IUserDirectory.FindByLoginAsync`: anyone can sign up with an address that is not theirs) and stored by
   id, which never changes, unlike a username that can be given up and taken. A change applies at once: status
   answers `hasAccess` and `freeAccess`, and `IMobileAccess` forgets its cached answer. Each entry records which
@@ -332,6 +332,21 @@ month after a 14-day free trial, with the stores converting the price per countr
   desktop app: both stores forbid steering buyers away from in-app purchase.
 - **Settings** shows the subscription on phones once subscriptions are sold (or the account holds one): trial
   end, renewal date, cancelled until, or a payment problem, with Manage in Google Play.
+
+### The admin console: a menu over the API, not a web panel (2026-12-18)
+
+An admin's tasks (find an account, make its phones free or not, deactivate it, read the subscriptions and the
+server's health) run in `tools/Kadans.Admin`, a .NET console app on the admin's own machine (Spectre.Console), after
+one sign-in: the password, then the two-factor code. It is a client like the apps, never the database: the API's
+admin endpoints (`GET /users` with a search, `/billing/free-accounts`, `GET /billing/accounts/{id}`,
+`GET /billing/summary`, `PUT /users/{id}/deactivate`), each behind the `Admin` role, answer it; their responses
+never carry a hash or a token. Why not a web admin panel: a page that manages accounts would sit on the internet, with
+sessions of its own to protect, for the most powerful account; Grafana, the one browser page, stays behind an SSH
+tunnel. The console keeps its session in memory only, refreshes it once when the access token runs out, and revokes
+it on leaving, Ctrl+C included; it reaches production over https only. Whatever a person wrote (a username, a
+display name) is printed through `Text.Safe`: never Spectre markup, and without control or format characters, so a
+name cannot write escape codes or a right-to-left override into the admin's terminal. Deactivation, which the console
+cannot undo, asks for the username typed out, and the signed-in admin is never offered their own.
 
 ### Account deletion: closed now, erased after 7 days
 

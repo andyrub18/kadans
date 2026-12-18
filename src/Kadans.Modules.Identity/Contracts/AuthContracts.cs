@@ -153,6 +153,26 @@ public sealed record UpdateUserRequest(
     string? TimeZone = null
 );
 
+/// <summary>
+/// An account as an admin sees it in the list (<c>GET /users</c>, the admin console): never a password hash or a token.
+/// </summary>
+/// <param name="IsActive">False once deactivated (by an admin, or by the person).</param>
+/// <param name="HasPassword">False for an account that only signs in with Google.</param>
+/// <param name="EraseAfter">Set while the account is closed and waiting to be erased (the person asked to delete it).</param>
+public sealed record AdminAccountResponse(
+    string Id,
+    string Username,
+    string? Email,
+    bool EmailConfirmed,
+    string? DisplayName,
+    DateTimeOffset CreatedAt,
+    bool IsActive,
+    bool IsAdmin,
+    bool TwoFactorEnabled,
+    bool HasPassword,
+    DateTimeOffset? EraseAfter
+);
+
 public sealed record UserResponse(
     string Id,
     string Username,

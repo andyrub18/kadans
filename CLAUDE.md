@@ -26,7 +26,10 @@ Read `docs/ARCHITECTURE.md` (target design and the rules that keep it a modular 
   `tests/Kadans.Identity.Tests`, `tests/Kadans.Notifications.Tests`,
   `tests/Kadans.SharedKernel.Tests` – TUnit unit tests (modules expose internals via `InternalsVisibleTo`). Identity
   also runs external sign-in against the real `UserManager` on in-memory SQLite (`ExternalSignInTests`); Identity and
-  Notifications are otherwise thin: the smoke scripts cover the rest.
+  Notifications are otherwise thin: the smoke scripts cover the rest. `tests/Kadans.Admin.Tests` drives the admin
+  console's menus with Spectre's `TestConsole` against a fake API (`FakeKadans`).
+- `tools/Kadans.Admin` – the admin console (Spectre.Console): one sign-in, then a menu over the API's admin endpoints;
+  never the database (DEPLOYMENT → The admin console). `tools/Kadans.LoadTest.Seeder` fills a load test's database.
 - `clients/app` – Compose Multiplatform client (Gradle project, opened separately in Android Studio/Fleet).
 - `docs/` – architecture, roadmap, decisions, `DEPLOYMENT.md`, and `OWNER-CHECKLIST.md` (accounts/keys only the owner can set up).
 - `branding/` – the logo (a clock whose hands spell K) and `generate.py`, which draws every icon and the Android splash
@@ -89,8 +92,8 @@ alongside must get one "time's up" within 1 s, an early "ran out" must change no
 next occurrence must end the session still running, its reminders ringing; ~3.5 min);
 the task, notification, reminder, session, calendar feed, pomodoro and budget scripts log in as `smoke` / `Smoke123!` (register that user once;
 `admin` has MFA in dev and cannot run them) – pass `[username] [password]` to override;
-`python3 tools/admin/free_accounts.py add|remove|list` keeps the free accounts (an admin's task, DEPLOYMENT →
-Subscriptions → Free accounts); `python3 tools/demo/seed_demo.py <username> [--language fr]` fills an empty demo account
+`dotnet run --project tools/Kadans.Admin` is the admin console (one sign-in, then a menu: find accounts, free accounts,
+deactivate, subscriptions at a glance, server status; DEPLOYMENT → The admin console); `python3 tools/demo/seed_demo.py <username> [--language fr]` fills an empty demo account
 for the store screenshots (Google Play's listing: `store/play/`, checked by `tools/store/play.py check`); `python3 tools/smoke/budget_flows.py` for accounts, transfers with exchange, category
 limits (periods, other currencies at the person's rate, the 80% and 100% alerts), summary, the screen's overview (the same as
 the separate endpoints), correcting a movement

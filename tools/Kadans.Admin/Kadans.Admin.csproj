@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The admin console (docs/DEPLOYMENT.md → The admin console): an admin signs in once (password and two-factor code)
+    and manages the accounts from a menu. It talks to the API like any client, never to the database.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kadans.Admin.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -57,7 +57,24 @@ internal static class BillingRoutes
                 .WithName("BillingGoogleNotifications")
                 .ExcludeFromDescription();
 
-            // The free accounts, kept by an admin (tools/admin/free_accounts.py): no restart, no ids to look up.
+            // The free accounts, kept by an admin (the admin console, tools/Kadans.Admin): no restart, no ids to look up.
+            // What an admin reads of the subscriptions (the admin console): one account's, and a count of all.
+            var admin = routeBuilder.MapGroup("/billing").WithTags("Billing (admin)").RequireAuthorization(new AuthorizeAttribute { Roles = "Admin" });
+
+            admin.MapGet("/accounts/{userId}", async Task<Ok<AdminBillingAccountResponse>> (string userId, AdminBilling service, CancellationToken cancellationToken) =>
+                    TypedResults.Ok(await service.Account(userId, cancellationToken)))
+                .WithName("BillingAdminAccount")
+                .WithSummary("Admin: one account's subscription, and whether its phones get in")
+                .WithDescription("The subscription that matters (paid up first, then the latest to end), as the app reads it; whether the account is free, and since when.")
+                .ProducesProblem(StatusCodes.Status403Forbidden);
+
+            admin.MapGet("/summary", async Task<Ok<BillingSummaryResponse>> (AdminBilling service, CancellationToken cancellationToken) =>
+                    TypedResults.Ok(await service.Summary(cancellationToken)))
+                .WithName("BillingAdminSummary")
+                .WithSummary("Admin: the subscriptions at a glance")
+                .WithDescription("Whether phones need a subscription, the free accounts, the accounts paid up, and the accounts by the state of their subscription.")
+                .ProducesProblem(StatusCodes.Status403Forbidden);
+
             var free = routeBuilder.MapGroup("/billing/free-accounts").WithTags("Billing (admin)").RequireAuthorization(new AuthorizeAttribute { Roles = "Admin" });
 
             free.MapGet(string.Empty, async Task<Ok<List<FreeAccountResponse>>> (FreeAccounts service, CancellationToken cancellationToken) =>

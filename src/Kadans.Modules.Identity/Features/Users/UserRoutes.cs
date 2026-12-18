@@ -140,6 +140,21 @@ internal static class UserRoutes
 
             var admin = routeBuilder.MapGroup("/users").WithTags("Users (admin)").RequireAuthorization(new AuthorizeAttribute { Roles = "Admin" });
 
+            admin.MapGet(string.Empty, async Task<Results<Ok<List<AdminAccountResponse>>, ProblemHttpResult>> (
+                        AdminAccounts service,
+                        HttpContext context,
+                        CancellationToken cancellationToken,
+                        string? search = null,
+                        int page = 1,
+                        int pageSize = 50
+                    ) =>
+                    (await service.Search(search, page, pageSize, cancellationToken)).ToHttp(context))
+                .WithName("UsersList")
+                .WithSummary("Admin: the accounts, newest first, or those whose username or email holds the search")
+                .WithDescription("For the admin console. Each account's sign-up date, whether its address is confirmed, whether it is deactivated, an admin, or closed and waiting to be erased. Never a hash or a token.")
+                .ProducesProblem(StatusCodes.Status400BadRequest)
+                .ProducesProblem(StatusCodes.Status403Forbidden);
+
             admin.MapPost(string.Empty, async Task<Results<Ok<UserResponse>, ProblemHttpResult>> (CreateUserRequest request, UserManagement service, HttpContext context) =>
                     (await service.CreateUser(request)).ToHttp(context))
                 .WithName("UsersCreate")

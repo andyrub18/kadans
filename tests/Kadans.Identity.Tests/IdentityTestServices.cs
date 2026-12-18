@@ -63,6 +63,7 @@ internal static class IdentityTestServices
         collection.AddScoped<IdentityEmails>();
         collection.AddScoped<AccountSecurity>();
         collection.AddScoped<UserManagement>();
+        collection.AddScoped<AdminAccounts>();
         collection.Configure<AccountDeletionOptions>(_ => { });
         collection.AddScoped<AccountDeletions>();
         collection.AddScoped<AccountErasureJob>();

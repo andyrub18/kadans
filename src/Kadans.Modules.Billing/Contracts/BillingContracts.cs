@@ -32,6 +32,35 @@ public sealed record FakePurchaseRequest(SubscriptionState State = SubscriptionS
 /// <summary>Admin: make an account's phones free. <paramref name="Account"/> is its username, or its confirmed email address.</summary>
 public sealed record AddFreeAccountRequest(string Account);
 
+/// <summary>
+/// One account's subscription as an admin sees it (the admin console): what the store says, and whether its phones get
+/// in. <paramref name="State"/> is the subscription that matters (paid up first, then the latest to end), as the app
+/// reads it; null when the account never bought one.
+/// </summary>
+/// <param name="PhonesAllowed">Whether a phone signed in to this account gets past the paywall and its reminders.</param>
+public sealed record AdminBillingAccountResponse(
+    string UserId,
+    bool Required,
+    bool PhonesAllowed,
+    bool Free,
+    DateTimeOffset? FreeSince,
+    SubscriptionState? State,
+    BillingStore? Store,
+    DateTimeOffset? ExpiresAt,
+    bool AutoRenewing
+);
+
+/// <summary>
+/// The subscriptions at a glance (the admin console). <paramref name="ByState"/> counts accounts by the subscription
+/// that matters for each, as the app reads it; <paramref name="PaidUp"/> the accounts whose subscription gives access.
+/// </summary>
+public sealed record BillingSummaryResponse(
+    bool Required,
+    int FreeAccounts,
+    int PaidUp,
+    IReadOnlyDictionary<SubscriptionState, int> ByState
+);
+
 /// <summary>An account whose phones are free. Username and email are null when the account is gone.</summary>
 public sealed record FreeAccountResponse(
     string UserId,

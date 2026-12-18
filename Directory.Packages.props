@@ -45,6 +45,12 @@
     <PackageVersion Include="Resend" Version="0.15.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Admin console">
+    <!-- The admin console's menus, tables and hidden password prompt (tools/Kadans.Admin); its tests drive it. -->
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+    <PackageVersion Include="Spectre.Console.Testing" Version="0.57.2" />
+  </ItemGroup>
+
   <ItemGroup Label="Load test">
     <!-- The seeder's bulk COPY (tools/Kadans.LoadTest.Seeder); the same version EF Core's provider brings. -->
     <PackageVersion Include="Npgsql" Version="10.0.3" />

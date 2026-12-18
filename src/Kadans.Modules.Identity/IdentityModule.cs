@@ -138,6 +138,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IDeviceReminders, DeviceReminders>();
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<UserManagement>();
+        services.AddScoped<AdminAccounts>();
         services.AddScoped<Features.Account.DataExport>();
         services.AddScoped<IUserDataExporter, Features.Account.AccountUserDataExporter>();
 

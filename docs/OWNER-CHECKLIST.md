@@ -264,7 +264,8 @@ Google Play (sells in Haiti, to Haitian buyers and from a Haitian seller account
       package name is what Google checks.
 - [x] (2026-12-18, after the 12 free accounts were in: switched on by me at your word, `.env` kept as
       `.env.bak-20261218`) Then, on the server, `BILLING_REQUIRED=true` (DEPLOYMENT → Subscriptions).
-- [ ] A test purchase, from a fresh account that is not free, on a phone whose Google account is a license tester: the
+- [x] (2026-12-18, by you with the admin account, which is not free: "it worked", the paywall "great looking") A test
+      purchase, from a fresh account that is not free, on a phone whose Google account is a license tester: the
       paywall shows the price and the 14-day trial, the trial opens Home, and Settings shows its end date. The admin
       console shows it too (the account's page: "free trial"; Subscriptions at a glance). The first real use of the
       Play Developer API key: a permission error there means Play has not applied the service account's rights yet.

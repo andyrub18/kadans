@@ -799,7 +799,9 @@ installing on real devices second, hosting last.
           against a server with `Billing:Required` on: the paywall, Restore finding nothing, the fake trial
           opening Home, Settings showing the trial's end. The build with billing is what Play Console needs
           before the product can be created (OWNER-CHECKLIST → Subscriptions).
-        - [ ] End to end with real test purchases (license testers), once the Play product exists.
+        - [x] End to end with real test purchases (license testers), once the Play product exists: done by the owner on
+          2026-12-18 in production, with a license tester's phone and an account that is not free: the paywall, the
+          purchase checked with Google through the Play Developer API key, the access that follows.
         - [ ] iPhone: StoreKit 2 and the App Store Server API, with the iPhone app (needs a Mac). Until then
           the iPhone build shows no paywall (it has no way to sell), and the server still gates its pushes.
         - [ ] Terms of Use and Privacy Policy pages at `kadansplanning.com/terms` and `/privacy`: the paywall
@@ -809,7 +811,7 @@ installing on real devices second, hosting last.
           (12 for 14 days on a new personal account) and its reviewers never pay, even with subscriptions on.
         - [x] Switched on in production (2026-12-18): the Play product (2026-11-09), real-time notifications through
           Pub/Sub (Play's test notification answered 204), the Play Developer API key, 12 free accounts, then
-          `BILLING_REQUIRED=true`. The first real purchase (a license tester) is still to come.
+          `BILLING_REQUIRED=true`. The first real purchase (a license tester) went through the same day.
 - [x] The admin console (2026-12-18, the owner's idea): `tools/Kadans.Admin`, a .NET console app (Spectre.Console)
       where an admin signs in once (password, two-factor code) and works from a menu: find accounts (a new admin
       search, `GET /users`), an account's page with its subscription (`GET /billing/accounts/{id}`), free accounts
@@ -821,8 +823,8 @@ installing on real devices second, hosting last.
       what people wrote (names, addresses) is printed without markup or terminal codes. Checked: its tests (21, the
       menus driven by keyboard against a fake API), the server's new endpoints' tests (6), and the console against a
       local API with a real admin account: search, an account made free, several at once with one refused,
-      the summary, the health, the session gone after leaving. Not checked: against production (it needs the
-      deploy of this branch for the search and the summary).
+      the summary, the health, the session gone after leaving. Deployed on 2026-12-18 (with .NET 10.0.16), and
+      tried by the owner against production the same day: "it works".
 - [x] Performance at scale, the last gate before release (passed 2026-10-09, run 6): a load test on the finished backend, against a
       target to confirm (proposed: 50,000 accounts, 250,000 active todos, about 10 million occurrence rows,
       and 20,000 reminders due in the same minute, on the production server: 2 vCPU, 4 GB RAM). Pass when every

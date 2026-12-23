@@ -19,12 +19,15 @@ data class LatestRelease(
     val notes: Map<String, String> = emptyMap(),
 )
 
-/** A newer version is out ([required]: this one is older than the oldest that still works). */
-data class UpdateNotice(val version: String, val required: Boolean, val notes: String?)
+/**
+ * A newer version is out ([required]: this one is older than the oldest that still works). [fromSystem]: it comes with
+ * the system's updates (apt, dnf, zypper), so there is nothing to download.
+ */
+data class UpdateNotice(val version: String, val required: Boolean, val notes: String?, val fromSystem: Boolean = false)
 
 /**
  * The desktop app's update check (ARCHITECTURE → "The desktop app: in the tray, once"): it never downloads or installs
- * anything; it says a version is out and opens [DOWNLOAD_PAGE]. Phones are updated by their stores and never check.
+ * anything; it says a version is out and opens [DOWNLOAD_PAGE], or that the system's updates bring it. Phones are updated by their stores and never check.
  * [available] is what Settings and the "update required" dialog show; the desktop's schedule fills it.
  */
 class AppUpdates(val currentVersion: String = BuildConfig.APP_VERSION) {
@@ -35,7 +38,7 @@ class AppUpdates(val currentVersion: String = BuildConfig.APP_VERSION) {
      * Reads what the site answered ([body], null when it could not be reached) and returns the notice, if any, also
      * kept in [available]. A body that is not what the site serves changes nothing: a broken file never nags anyone.
      */
-    fun read(body: String?, language: String): UpdateNotice? {
+    fun read(body: String?, language: String, fromSystem: Boolean = false): UpdateNotice? {
         val latest = body?.takeIf { it.length <= MAX_BODY }?.let { runCatching { json.decodeFromString<LatestRelease>(it) }.getOrNull() }
             ?: return _available.value
         val newer = isNewer(latest.version, currentVersion)
@@ -44,6 +47,7 @@ class AppUpdates(val currentVersion: String = BuildConfig.APP_VERSION) {
                 version = latest.version,
                 required = latest.minimumVersion?.let { isNewer(it, currentVersion) } == true,
                 notes = latest.notes[language] ?: latest.notes["en"],
+                fromSystem = fromSystem,
             )
         } else null
         _available.value = notice

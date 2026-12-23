@@ -40,6 +40,24 @@ ASSETS = {
     "kadans-icon-512.png": ROOT / "branding" / "play-store-icon.png",
 }
 
+# The Linux update channels (DEPLOYMENT → The Linux update channels): the public key and the source files the packages
+# install, for someone who adds the channel by hand. Without the key there is no channel yet, and no page speaks of one.
+CHANNEL = ROOT / "clients" / "app" / "desktopApp" / "linux"
+CHANNEL_FILES = {
+    "apt/kadans.asc": CHANNEL / "kadans.asc",
+    "apt/kadans.sources": CHANNEL / "kadans.sources",
+    "rpm/kadans.asc": CHANNEL / "kadans.asc",
+    "rpm/kadans.repo": CHANNEL / "kadans.repo",
+} if (CHANNEL / "kadans.asc").exists() else {}
+CHANNEL_COMMANDS = {
+    "deb": [f"sudo curl -fsSLo /usr/share/keyrings/kadans.asc {DOMAIN}/apt/kadans.asc",
+            f"sudo curl -fsSLo /etc/apt/sources.list.d/kadans.sources {DOMAIN}/apt/kadans.sources",
+            "sudo apt update &amp;&amp; sudo apt install kadans"],
+    "rpm": [f"sudo curl -fsSLo /etc/pki/rpm-gpg/RPM-GPG-KEY-kadans {DOMAIN}/rpm/kadans.asc",
+            f"sudo curl -fsSLo /etc/yum.repos.d/kadans.repo {DOMAIN}/rpm/kadans.repo",
+            "sudo dnf install kadans"],
+}
+
 
 def version(name):
     """A short hash of an asset's content: its address changes with it, so browsers may keep it a week."""
@@ -169,13 +187,21 @@ def home(lang):
 def download(lang):
     t = TEXTS[lang]
 
+    def channel(platform):
+        if platform not in CHANNEL_COMMANDS or not CHANNEL_FILES:
+            return ""
+        commands = "".join(f"<code>{command}</code>" for command in CHANNEL_COMMANDS[platform])
+        return f"""
+<p class="install">{t["dl_channel"]}</p>
+<details class="install"><summary>{t["dl_channel_self"]}</summary>{commands}</details>"""
+
     def desktop(platform, file, title, button, install):
         # rel="nofollow": an installer is not a page, and GitHub, where /files/ leads, lets no crawler fetch it.
         return f"""<article class="card download" data-platform="{platform}">
 <p class="suggested-label">{t["dl_suggested"]}</p>
 <h3>{title}</h3>
 <p><a class="button primary" href="/files/{file}" rel="nofollow">{button}</a></p>
-<p class="install">{install}</p>
+<p class="install">{install}</p>{channel(platform)}
 </article>"""
 
     body = f"""<h1>{t["dl_h1"]}</h1>
@@ -284,6 +310,9 @@ def build(out):
     (out / "assets").mkdir(parents=True, exist_ok=True)
     for name, source in ASSETS.items():
         shutil.copyfile(source, out / "assets" / name)
+    for name, source in CHANNEL_FILES.items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, out / name)
 
 
 def same_tree(a, b):

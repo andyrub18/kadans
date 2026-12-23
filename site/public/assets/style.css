@@ -89,6 +89,7 @@ h3 { font-size: 1.15rem; margin: 0 0 8px; }
 .card.muted { opacity: 0.75; }
 .install { color: var(--ink-soft); font-size: 0.95rem; }
 .install code { display: block; margin-top: 6px; padding: 6px 8px; }
+.install summary { cursor: pointer; }
 #desktop { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
 
 /* The download for the visitor's system (download.js), shown first. */

@@ -69,6 +69,8 @@ TEXTS = {
         "dl_rpm_title": "Linux: Fedora, openSUSE",
         "dl_rpm_button": "Download the .rpm",
         "dl_rpm_install": "Then: <code>sudo dnf install ./kadans-linux-x86_64.rpm</code>",
+        "dl_channel": "Kadans' updates then come with your system's.",
+        "dl_channel_self": "Or add Kadans' repository yourself",
         "dl_win_title": "Windows 10 and 11",
         "dl_win_button": "Download the .msi",
         "dl_win_install": "Open it to install. If Windows says it protected your PC, choose <em>More info</em>, then "
@@ -188,6 +190,8 @@ TEXTS = {
         "dl_rpm_title": "Linux : Fedora, openSUSE",
         "dl_rpm_button": "Télécharger le .rpm",
         "dl_rpm_install": "Ensuite : <code>sudo dnf install ./kadans-linux-x86_64.rpm</code>",
+        "dl_channel": "Les mises à jour de Kadans arrivent ensuite avec celles de votre système.",
+        "dl_channel_self": "Ou ajoutez vous-même le dépôt de Kadans",
         "dl_win_title": "Windows 10 et 11",
         "dl_win_button": "Télécharger le .msi",
         "dl_win_install": "Ouvrez-le pour l'installer. Si Windows dit avoir protégé votre ordinateur, choisissez "
@@ -305,6 +309,8 @@ TEXTS = {
         "dl_rpm_title": "Linux: Fedora, openSUSE",
         "dl_rpm_button": "Telechaje .rpm nan",
         "dl_rpm_install": "Apre sa: <code>sudo dnf install ./kadans-linux-x86_64.rpm</code>",
+        "dl_channel": "Apre sa, mizajou Kadans yo ap vini ak mizajou sistèm ou an.",
+        "dl_channel_self": "Oswa ajoute depo Kadans lan ou menm",
         "dl_win_title": "Windows 10 ak 11",
         "dl_win_button": "Telechaje .msi a",
         "dl_win_install": "Louvri l pou enstale l. Si Windows di li pwoteje òdinatè ou, chwazi <em>Informations "
@@ -423,6 +429,8 @@ TEXTS = {
         "dl_rpm_title": "Linux: Fedora, openSUSE",
         "dl_rpm_button": "Descargar el .rpm",
         "dl_rpm_install": "Luego: <code>sudo dnf install ./kadans-linux-x86_64.rpm</code>",
+        "dl_channel": "Después, las actualizaciones de Kadans llegan con las de tu sistema.",
+        "dl_channel_self": "O agrega el repositorio de Kadans por tu cuenta",
         "dl_win_title": "Windows 10 y 11",
         "dl_win_button": "Descargar el .msi",
         "dl_win_install": "Ábrelo para instalar. Si Windows dice que protegió tu PC, elige <em>Más información</em> y "

@@ -1559,6 +1559,13 @@ the tray icon brings the window back ("Open Kadans") or quits. The menu follows 
   latest.json changes nothing. Phones are updated by their stores and never ask, nor the Microsoft Store's package
   (below). Every app reports one version,
   `kadans.version` in `clients/app/gradle.properties` (Android's `versionName`, the desktop package, `BuildConfig`).
+- **Updates through the system, on Linux** (2026-12-23). The `.deb` and the `.rpm` register Kadans' own signed repository, so
+  apt, dnf or zypper brings a new version with the rest (DEPLOYMENT → The Linux update channels). The app still reads
+  latest.json, and its notice adapts: where the channel is on (`desktop/LinuxChannel` reads the source's file at each
+  check, for the person may turn it off), it says the version comes with the system's updates, with no "Download"
+  anywhere. Turned off or deleted, or a package from before the channel: the download page, as before. Never a Snap or a
+  Flatpak: the tray, the keyring, the start at sign-in and the notifications' buttons all speak D-Bus, which their
+  sandboxes cut.
 - **The Microsoft Store's package** (2026-11-04). The same app folder as the `.msi`, packaged as MSIX for the Store
   (`tools/release/msix.py`, DEPLOYMENT → Releasing the desktop app), which signs, hosts and updates it. Its launcher
   carries `-Dkadans.distribution=msstore` (`desktop/Distribution`): the app then never checks for updates, and has no

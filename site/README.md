@@ -28,6 +28,9 @@ Addresses: `/en/…`, `/fr/…`, `/ht/…`, `/es/…`; one without a language (`
 visitor's. The download buttons point at `/files/<name>` and the desktop app's update check at
 `/desktop/latest.json`; nginx sends both to the latest GitHub release, whose files keep the same names.
 
+Once `clients/app/desktopApp/linux/kadans.asc` exists, the generator also serves the Linux update channels' key and
+source files (`/apt/`, `/rpm/`) and the download page speaks of them (DEPLOYMENT → The Linux update channels).
+
 For search engines, each page names its one address (`rel="canonical"`), its other languages and the English page
 for everyone else (`hreflang`, `x-default`: `DEFAULT_LANGUAGE`, never an address without a language), and the
 sitemap repeats it. A new page goes in `PAGES` with a title and a description of its own in the four languages; a

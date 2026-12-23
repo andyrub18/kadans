@@ -1069,8 +1069,9 @@ installing on real devices second, hosting last.
         Material's stock colours, then Home, Focus and Budget); and apps of one's choice blocked during focus
         (Android first, after the production launch). Each in its own branch, in that order.
       - [ ] Production: 12 testers for 14 days, then "Apply for production" (OWNER-CHECKLIST → Subscriptions). Play
-        offered it on 2026-12-16; the owner turns billing on first (the subscription in Play Console, then
-        `BILLING_REQUIRED=true` and a real test purchase, never made yet: the item under Subscriptions above).
+        offered it on 2026-12-16, granted it on 2026-12-19 (the first production release, 1.4.0 code 7, is the owner's to
+        create in Play Console); the owner turned billing on first (the subscription in Play Console, then
+        `BILLING_REQUIRED=true` on 2026-12-18 and a real test purchase the same day: the item under Subscriptions above).
 
 - [x] Spanish, the fourth language (2026-11-23): the closed test's testers asked for it. As Latin America writes it
       ("tú", "computadora", "monto", "estado de cuenta"), since its readers are next door and in Mexico and the
@@ -1231,6 +1232,21 @@ installing on real devices second, hosting last.
         release "Kadans 1.4.0" is published, its `.msix` version 1.4.0.0 with English, French and Spanish. Left to
         the owner: the Partner Center submission, and code 7 to Play's closed test or to production (billing
         first: Subscriptions).
+
+- [ ] Linux updates by the package manager (2026-12-23, the owner's idea): apt, dnf and zypper bring a new Kadans with the
+      system's updates, from a signed repository the packages register themselves; the app's notice and the download
+      page say so (DEPLOYMENT → The Linux update channels; ARCHITECTURE → "The desktop app: in the tray, once").
+      - [x] Built, off until the signing key exists. The repositories are files of the GitHub Release behind the site's
+        redirects, not GitHub Pages as first proposed: Pages' terms refuse an online business's site, and its 100 GB a
+        month are some 1,300 updates. No DNS record, no new host.
+        Checked: on Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora 45 and openSUSE Tumbleweed (containers, a
+        throwaway key, the site's nginx configuration, the published 1.4.0 packages repacked): installed, updated, turned
+        off, removed, added by hand, and a tampered index, a tampered package and another's signature refused; apt and
+        dnf through GitHub's real addresses; the app's tests (620). Not checked: GitHub's own run of the workflow (its
+        pull request does it), a desktop's update window (GNOME Software, COSMIC Store), the app's new notice on a
+        screen, a native reading of its Kreyòl and Spanish.
+      - [ ] By the owner: the key, the `release` environment, the first release with it (OWNER-CHECKLIST → Linux updates
+        by apt and dnf).
 
 Nice-to-have hardening
 

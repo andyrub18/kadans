@@ -1,5 +1,6 @@
 package app.kadans.updates
 
+import app.kadans.i18n.EnglishStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -54,5 +55,16 @@ class DesktopUpdateCheckTests {
 
         assertNull(DesktopUpdateCheck(client).fetch())
         assertTrue(huge.length > AppUpdates.MAX_BODY)
+    }
+
+    @Test
+    fun a_version_the_system_brings_says_so_beside_what_is_new() {
+        val s = EnglishStrings.updates
+        val notice = UpdateNotice("1.1.0", required = false, notes = "Faster reminders.", fromSystem = true)
+
+        assertEquals("Faster reminders. It comes with your system's updates.", announcement(notice, s))
+        assertEquals(s.requiredFromSystem, announcement(notice.copy(required = true, notes = null), s))
+        assertEquals("Faster reminders.", announcement(notice.copy(fromSystem = false), s))
+        assertEquals(s.availableText, announcement(notice.copy(fromSystem = false, notes = null), s))
     }
 }

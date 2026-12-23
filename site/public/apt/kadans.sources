@@ -1,0 +1,8 @@
+# Kadans' updates: they arrive with the rest of the system's. Installed with Kadans, gone with it.
+# To stop them, write "no" below; Kadans' own updates leave that choice alone.
+Enabled: yes
+Types: deb
+URIs: https://kadansplanning.com/apt/
+Suites: ./
+Architectures: amd64
+Signed-By: /usr/share/keyrings/kadans.asc

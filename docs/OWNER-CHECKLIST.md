@@ -87,12 +87,9 @@ dotnet user-secrets remove "ExternalAuth:Google:ClientIds:0" --project src/Kadan
 ```
 
 - Accepted ID-token audiences = `ClientIds` + `Desktop:ClientId` + `WebClientId`.
-- At public launch: switch the consent screen to Production and add `kadansplanning.com` as an authorized
-      domain plus homepage/privacy-policy URLs (verification needs them). Testing mode's 7-day limit
-      applies to Google refresh tokens, which Kadans never uses — sign-in consumes fresh ID tokens only. Testers need
-      not be listed as test users either: Google exempts a client asking only for email, profile and openid, which
-      is all Kadans asks. In Google Cloud → APIs & Services → OAuth consent screen (Google Auth Platform): Branding
-      for the domain and the URLs, Audience → Publish app.
+- [x] At public launch: the consent screen published (Google Cloud → Google Auth Platform → Audience), with
+      `kadansplanning.com` as an authorized domain and the home page's and privacy policy's addresses (Branding). Done
+      by 2026-12-23. Kadans asks Google only for email, profile and openid, which anyone could already use in Testing.
 - To test: desktop → **Continue with Google** opens the browser and the app signs in when you come back;
       Android: a phone with your Google account (Testing on a real Android phone, below); an emulator needs
       a Google account added in its settings (and a Play Store system image).
@@ -269,8 +266,8 @@ Google Play (sells in Haiti, to Haitian buyers and from a Haitian seller account
       paywall shows the price and the 14-day trial, the trial opens Home, and Settings shows its end date. The admin
       console shows it too (the account's page: "free trial"; Subscriptions at a glance). The first real use of the
       Play Developer API key: a permission error there means Play has not applied the service account's rights yet.
-- [x] (granted 2026-12-19, by Google's email "Your app has been granted Google Play production access"; nothing is
-      published by itself: the production release is yours to create, below) Production access. A personal developer account created after 13 November 2023 must first run a **closed
+- [x] (granted 2026-12-19, by Google's email "Your app has been granted Google Play production access"; **public
+      since 2026-12-23**: Google approved the production release, 1.4.0) Production access. A personal developer account created after 13 November 2023 must first run a **closed
       test with at least 12 testers opted in for 14 days in a row** (organization accounts are exempt, but they
       need a company and a D-U-N-S number). The testers never pay: while `BILLING_REQUIRED=false` nobody sees a
       paywall; once it is on, each one signs up and you add them in the admin console (Free accounts → Add accounts…)
@@ -444,10 +441,10 @@ Kadans on Linux updates with the system's own updates once you have done this, i
          (the `.deb`, the `.rpm`, the `.msi`, `kadans-microsoft-store-x64.msix`, `latest.json`); the installed
          desktop apps learn of it from `latest.json` within a day, and the published `.msix` is version 1.4.0.0 and
          declares English, French and Spanish (read in the file). Left, yours:
-         - [ ] Partner Center → Kadans → a new submission → Packages: that release's
+         - [x] (approved by Microsoft 2026-12-23) Partner Center → Kadans → a new submission → Packages: that release's
                `kadans-microsoft-store-x64.msix`, with step 5's pictures (and 1.3.0's steps still open, below).
-         - [ ] Play Console: code 7 promoted from the internal track to the closed test, or straight to production
-               once billing is on (Subscriptions, above: billing first, then production).
+         - [x] (production, approved by Google 2026-12-23) Play Console: code 7 promoted from the internal track to the
+               closed test, or straight to production once billing is on (Subscriptions, above: billing first, then production).
       5. **The stores' pictures that show what changed**, retaken on 2026-12-06 (ten; the others stay):
          - [ ] Play Console → Main store listing (and French, Spanish under Manage translations): replace the sixth
                picture, the calendar, with `store/play/<language>/images/phoneScreenshots/6-calendar.png` (it shows
@@ -561,7 +558,8 @@ Kadans on Linux updates with the system's own updates once you have done this, i
       language from `store/play/<language>/images/phoneScreenshots/` (the widget on a home screen is new; Settings
       gave it its place) and the Microsoft Store's seven from `store/microsoft/<language>/screenshots/`. If a test
       changes a screen that is in them, that picture is taken again.
-- [ ] Microsoft Store (Partner Center, an "MSIX or PWA app" named Kadans: identity `AndersonRuban.Kadans`, Store ID
+- [x] (public since 2026-12-23, https://apps.microsoft.com/detail/9NPHCHB96T03, and the first button for Windows on the
+      download page) Microsoft Store (Partner Center, an "MSIX or PWA app" named Kadans: identity `AndersonRuban.Kadans`, Store ID
       9NPHCHB96T03, already in `clients/app/desktopApp/msix/AppxManifest.xml`). A submission's Packages page takes
       `kadans-microsoft-store-x64.msix` from the GitHub Release (DEPLOYMENT → Releasing the desktop app); before the
       first release, from the release workflow's run on a pull request (Actions → the run → Artifacts → `windows`).

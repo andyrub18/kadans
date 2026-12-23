@@ -18,7 +18,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from texts import LANGUAGES, PLAY_STORE, RELEASES, TEXTS
+from texts import LANGUAGES, MICROSOFT_STORE, PLAY_STORE, RELEASES, TEXTS
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
@@ -195,14 +195,19 @@ def download(lang):
 <p class="install">{t["dl_channel"]}</p>
 <details class="install"><summary>{t["dl_channel_self"]}</summary>{commands}</details>"""
 
-    def desktop(platform, file, title, button, install):
+    def desktop(platform, file, title, button, install, store=""):
         # rel="nofollow": an installer is not a page, and GitHub, where /files/ leads, lets no crawler fetch it.
         return f"""<article class="card download" data-platform="{platform}">
 <p class="suggested-label">{t["dl_suggested"]}</p>
-<h3>{title}</h3>
-<p><a class="button primary" href="/files/{file}" rel="nofollow">{button}</a></p>
+<h3>{title}</h3>{store}
+<p><a class="button{"" if store else " primary"}" href="/files/{file}" rel="nofollow">{button}</a></p>
 <p class="install">{install}</p>{channel(platform)}
 </article>"""
+
+    # The Store first: it signs Kadans, so Windows shows no warning, and updates it. The .msi is for a computer without it.
+    windows_store = f"""
+<p><a class="button primary" href="{MICROSOFT_STORE}">{t["dl_win_store_button"]}</a></p>
+<p class="install">{t["dl_win_store_note"]}</p>"""
 
     body = f"""<h1>{t["dl_h1"]}</h1>
 <p class="lead">{t["dl_lead"]}</p>
@@ -218,7 +223,7 @@ def download(lang):
 <div class="cards" id="desktop">
 {desktop("deb", "kadans-linux-amd64.deb", t["dl_deb_title"], t["dl_deb_button"], t["dl_deb_install"])}
 {desktop("rpm", "kadans-linux-x86_64.rpm", t["dl_rpm_title"], t["dl_rpm_button"], t["dl_rpm_install"])}
-{desktop("windows", "kadans-windows-x64.msi", t["dl_win_title"], t["dl_win_button"], t["dl_win_install"])}
+{desktop("windows", "kadans-windows-x64.msi", t["dl_win_title"], t["dl_win_button"], t["dl_win_install"], windows_store)}
 <article class="card muted"><h3>Mac</h3><p>{t["dl_later"]}</p></article>
 </div>
 <p class="note">{t["dl_updates"].format(releases=RELEASES)}</p>

@@ -6,6 +6,7 @@ names are the app's own (clients/app/shared/src/commonMain/kotlin/app/kadans/i18
 LANGUAGES = ["en", "fr", "ht", "es"]
 
 PLAY_STORE = "https://play.google.com/store/apps/details?id=app.kadans"
+MICROSOFT_STORE = "https://apps.microsoft.com/detail/9NPHCHB96T03"
 RELEASES = "https://github.com/andyrub18/kadans/releases"
 SUPPORT = "support@kadansplanning.com"
 DELETION_PAGE = "https://api.kadansplanning.com/account/delete"
@@ -72,6 +73,8 @@ TEXTS = {
         "dl_channel": "Kadans' updates then come with your system's.",
         "dl_channel_self": "Or add Kadans' repository yourself",
         "dl_win_title": "Windows 10 and 11",
+        "dl_win_store_button": "Open Microsoft Store",
+        "dl_win_store_note": "The Store installs Kadans and keeps it up to date.",
         "dl_win_button": "Download the .msi",
         "dl_win_install": "Open it to install. If Windows says it protected your PC, choose <em>More info</em>, then "
                           "<em>Run anyway</em>.",
@@ -193,6 +196,8 @@ TEXTS = {
         "dl_channel": "Les mises à jour de Kadans arrivent ensuite avec celles de votre système.",
         "dl_channel_self": "Ou ajoutez vous-même le dépôt de Kadans",
         "dl_win_title": "Windows 10 et 11",
+        "dl_win_store_button": "Ouvrir Microsoft Store",
+        "dl_win_store_note": "Le Store installe Kadans et le met à jour.",
         "dl_win_button": "Télécharger le .msi",
         "dl_win_install": "Ouvrez-le pour l'installer. Si Windows dit avoir protégé votre ordinateur, choisissez "
                           "<em>Informations complémentaires</em>, puis <em>Exécuter quand même</em>.",
@@ -312,6 +317,8 @@ TEXTS = {
         "dl_channel": "Apre sa, mizajou Kadans yo ap vini ak mizajou sistèm ou an.",
         "dl_channel_self": "Oswa ajoute depo Kadans lan ou menm",
         "dl_win_title": "Windows 10 ak 11",
+        "dl_win_store_button": "Louvri Microsoft Store",
+        "dl_win_store_note": "Store la enstale Kadans epi li mete l ajou.",
         "dl_win_button": "Telechaje .msi a",
         "dl_win_install": "Louvri l pou enstale l. Si Windows di li pwoteje òdinatè ou, chwazi <em>Informations "
                           "complémentaires</em> (More info), epi <em>Exécuter quand même</em> (Run anyway).",
@@ -432,6 +439,8 @@ TEXTS = {
         "dl_channel": "Después, las actualizaciones de Kadans llegan con las de tu sistema.",
         "dl_channel_self": "O agrega el repositorio de Kadans por tu cuenta",
         "dl_win_title": "Windows 10 y 11",
+        "dl_win_store_button": "Abrir Microsoft Store",
+        "dl_win_store_note": "La tienda instala Kadans y lo actualiza.",
         "dl_win_button": "Descargar el .msi",
         "dl_win_install": "Ábrelo para instalar. Si Windows dice que protegió tu PC, elige <em>Más información</em> y "
                           "luego <em>Ejecutar de todas formas</em>.",

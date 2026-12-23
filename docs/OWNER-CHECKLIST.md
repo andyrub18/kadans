@@ -381,18 +381,19 @@ Kadans on Linux updates with the system's own updates once you have done this, i
 
 - [x] 1. Merge the pull request (#136), then update the server and recreate nginx (it changed): `/apt/` and `/rpm/` answer
       (2026-12-23).
-- [ ] 2. (the key is made, 2026-12-23, `8B0B 140A … E595 3F8B`; the first one's passphrase was lost. Tick this once **its** backup is
-      on the USB stick) Make the signing key, put its backup on a USB stick kept away from the computer, and its passphrase in your
-      password manager. Whoever has both can install software on your Linux users' computers.
+- [x] 2. Make the signing key, put its backup on a USB stick kept away from the computer, and its passphrase in your
+      password manager. Whoever has both can install software on your Linux users' computers. Done 2026-12-23
+      (`8B0B 140A … E595 3F8B`; the first one's passphrase was lost).
 - [x] 3. GitHub → Settings → Environments → `release`: you as the reviewer, no administrator bypass, tags `v*` only. Then
       its two secrets, `LINUX_SIGNING_KEY` and `LINUX_SIGNING_PASSPHRASE`. Done 2026-12-23: the environment, the `v*` rule
       and both secrets, then the reviewer and no bypass (checked).
-- [ ] 4. The next version's pull request (1.4.1) carries the public key (`clients/app/desktopApp/linux/kadans.asc`) and the site's
-      new words. Merge it, tag `v1.4.1` (DEPLOYMENT → Releasing the desktop
-      app), and GitHub asks you to approve the publishing: Actions → the run → Review deployments.
-- [ ] 5. Once that version is published, `git pull` on the server for the site's words. Install the version once from the
-      site on your own computer (the Kadans you have now has no channel); the one after it arrives with `sudo apt upgrade`,
-      or with the system's updates.
+- [x] 4. The next version's pull request carries the public key (`clients/app/desktopApp/linux/kadans.asc`) and the site's
+      new words. Merge it, tag it (DEPLOYMENT → Releasing the desktop app), and GitHub asks you to approve the
+      publishing: Actions → the run → Review deployments. v1.4.1, published 2026-12-23.
+- [x] 5. Once that version is published, `git pull` on the server for the site's words, and install the version once from
+      the site on your own computer (the Kadans before it has no channel). Done 2026-12-23.
+- [ ] 6. With the version after 1.4.1: see it arrive with `sudo apt upgrade` or the system's updates, the first real
+      update through the channel.
 
 ## Client (Compose Multiplatform)
 

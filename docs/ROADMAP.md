@@ -1255,10 +1255,11 @@ installing on real devices second, hosting last.
         new key (RSA 4096, `8B0B 140A F94F D739 48D2  C5E6 C941 24B4 E595 3F8B`) made by
         `tools/release/new_signing_key.sh`, which has the passphrase pasted back and tries the backup before GitHub gets
         either. No published version knew the first one.
-      - [ ] Version 1.4.1, the first with the channel (prepared 2026-12-23): the public key, the download page's words, and
+      - [x] Version 1.4.1, the first with the channel (2026-12-23): the public key, the download page's words, and
         nothing else, so no upload to Google Play or the Microsoft Store. Its notes say to install it once by hand on
-        Linux. Left: the environment's reviewer, the tag, the server's `git pull` after the release (OWNER-CHECKLIST →
-        Linux updates by apt and dnf).
+        Linux. Published and on the site the same day. Checked live: the download page's own commands
+        on a clean Ubuntu 24.04 and Fedora 45 install 1.4.1, its key and signatures the right ones. Not yet seen: a real
+        update through the channel, which the next version will be.
 
 Nice-to-have hardening
 

@@ -825,6 +825,11 @@ installing on real devices second, hosting last.
       local API with a real admin account: search, an account made free, several at once with one refused,
       the summary, the health, the session gone after leaving. Deployed on 2026-12-18 (with .NET 10.0.16), and
       tried by the owner against production the same day: "it works".
+      - [x] Finding someone (2026-12-23, the owner's report): the search missed people by their name (an account made
+        by Google sign-in has the address as its username), and in a short window a long list hid its first lines,
+        the chosen one with them. The search reads the display name, words in any order; menus fit the window; the
+        lists show names; after making an account free, the console says what to do on the phone. The search by name
+        needs the server deployed; the rest is the console's own.
 - [x] Performance at scale, the last gate before release (passed 2026-10-09, run 6): a load test on the finished backend, against a
       target to confirm (proposed: 50,000 accounts, 250,000 active todos, about 10 million occurrence rows,
       and 20,000 reminders due in the same minute, on the production server: 2 vCPU, 4 GB RAM). Pass when every

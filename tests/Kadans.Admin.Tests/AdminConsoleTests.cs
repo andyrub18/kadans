@@ -59,6 +59,48 @@ public sealed class AdminConsoleTests
     }
 
     [Test]
+    [Arguments(15)]
+    [Arguments(24)]
+    public async Task A_long_list_never_outgrows_the_window_so_the_chosen_line_shows(int height)
+    {
+        for (var i = 0; i < 23; i++)
+            server.Accounts.Add(FakeKadans.Account($"g{i}", $"person{i}@gmail.com", $"person{i}@gmail.com") with { DisplayName = "A Rather Long Name To Show" });
+        console.Profile.Width = 60;
+        console.Profile.Height = height;
+        SignIn();
+        Menu(Find);
+        console.Input.PushTextWithEnter("gmail");
+        Menu(0); // the first one
+        Menu(0); // Make its phones free
+        Menu(2); // Back (needs a subscription again, Deactivate, Back)
+        Menu(21); // 20 accounts, Next page, Back
+        Menu(Quit);
+
+        await Assert.That(await RunAsync()).IsEqualTo(0);
+        await Assert.That(server.Free.Select(f => f.Username ?? "")).IsEquivalentTo(["person0@gmail.com"]);
+        // From the title to the last line of the menu as first drawn.
+        var lines = console.Output.Split('\n').Select(l => l.TrimEnd()).ToList();
+        var title = lines.FindIndex(l => l.Contains("Open an account:"));
+        var end = lines.FindIndex(title, l => l.Contains("Move up and down"));
+        await Assert.That(title).IsGreaterThan(0);
+        await Assert.That(lines[title + 2]).StartsWith("> person0@gmail.com");
+        await Assert.That(end - title + 1).IsLessThanOrEqualTo(height);
+        await Assert.That(console.Output).Contains("Restore my purchase");
+    }
+
+    [Test]
+    public async Task Someone_who_never_signed_in_has_no_account_and_the_console_says_why()
+    {
+        SignIn();
+        Menu(Find);
+        console.Input.PushTextWithEnter("nobody");
+        Menu(Quit);
+
+        await Assert.That(await RunAsync()).IsEqualTo(0);
+        await Assert.That(console.Output).Contains("signed in with Google a first time");
+    }
+
+    [Test]
     public async Task An_account_is_deactivated_only_once_its_username_is_typed()
     {
         SignIn();

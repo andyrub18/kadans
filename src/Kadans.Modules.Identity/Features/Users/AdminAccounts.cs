@@ -11,8 +11,8 @@ using OneOf;
 namespace Kadans.Modules.Identity.Features.Users;
 
 /// <summary>
-/// The accounts, for an admin (the admin console, <c>tools/Kadans.Admin</c>): newest first, or those whose username or
-/// email holds what was searched. The route asks for the Admin role; nothing here hands out a hash or a token.
+/// The accounts, for an admin (the admin console, <c>tools/Kadans.Admin</c>): newest first, or those whose username,
+/// email or display name holds what was searched. The route asks for the Admin role; nothing here hands out a hash or a token.
 /// </summary>
 internal sealed class AdminAccounts(IdentityModuleDbContext dbContext, UserManager<ApplicationUser> userManager)
 {
@@ -35,11 +35,17 @@ internal sealed class AdminAccounts(IdentityModuleDbContext dbContext, UserManag
         var term = search?.Trim();
         if (!string.IsNullOrEmpty(term))
         {
-            // Identity keeps both names upper-cased for its own look-ups: searching them ignores case on any database.
+            // Identity keeps the username and the address upper-cased for its own look-ups; the display name is not, so
+            // the database does it. Every word must be somewhere: "joseph marie" finds Marie Joseph, whose username is
+            // her Gmail address when she signed up with Google.
             var normalized = userManager.NormalizeName(term[..Math.Min(term.Length, SearchLength)]);
-            users = users.Where(u =>
-                (u.NormalizedUserName != null && u.NormalizedUserName.Contains(normalized))
-                || (u.NormalizedEmail != null && u.NormalizedEmail.Contains(normalized)));
+            foreach (var word in normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                users = users.Where(u =>
+                    (u.NormalizedUserName != null && u.NormalizedUserName.Contains(word))
+                    || (u.NormalizedEmail != null && u.NormalizedEmail.Contains(word))
+                    || (u.DisplayName != null && u.DisplayName.ToUpper().Contains(word)));
+            }
         }
 
         var found = await users

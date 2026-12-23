@@ -21,11 +21,28 @@ internal static class Text
     /// </summary>
     public static string Safe(string? text)
     {
-        if (string.IsNullOrEmpty(text))
-            return string.Empty;
-        var kept = new string(text.Where(c => char.GetUnicodeCategory(c) is not (UnicodeCategory.Control or UnicodeCategory.Format)).ToArray());
-        return Markup.Escape(kept);
+        return Markup.Escape(Clean(text));
     }
+
+    /// <summary>
+    /// An account on one line of a menu, at most <paramref name="width"/> characters: its username, then its name and
+    /// its address in grey. An account made by Google sign-in has its address as username: written once.
+    /// </summary>
+    public static string AccountLine(string username, string? name, string? email, int width)
+    {
+        var first = Cut(Clean(username), width);
+        var others = new[] { name, SameAs(email, username) ? null : email }.Select(Clean).Where(t => t.Length > 0);
+        var rest = Cut(string.Join("  ", others), width - first.Length - 2);
+        return Markup.Escape(first) + (rest.Length == 0 ? string.Empty : $"  [grey]{Markup.Escape(rest)}[/]");
+    }
+
+    public static bool SameAs(string? email, string? username) => string.Equals(email, username, StringComparison.OrdinalIgnoreCase);
+
+    private static string Clean(string? text) =>
+        new((text ?? string.Empty).Where(c => char.GetUnicodeCategory(c) is not (UnicodeCategory.Control or UnicodeCategory.Format)).ToArray());
+
+    private static string Cut(string text, int width) =>
+        text.Length <= width ? text : width < 2 ? string.Empty : text[..(width - 1)] + "…";
 
     /// <summary>A moment in the admin's own time zone.</summary>
     public static string When(DateTimeOffset? at) =>

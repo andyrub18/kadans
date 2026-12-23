@@ -10,7 +10,7 @@ name for search engines is a data block (JSON-LD), which no browser runs: the po
 
 | File | What it holds |
 |------|---------------|
-| `texts.py` | Every page's words, in English, French, Kreyòl and Spanish, its description for search engines (`*_description`, one per page, about 150 characters), and the addresses (Google Play, the releases, support) |
+| `texts.py` | Every page's words, in English, French, Kreyòl and Spanish, its description for search engines (`*_description`, one per page, about 150 characters), and the addresses (Google Play, the Microsoft Store, the releases, support) |
 | `legal/privacy.<lang>.html`, `legal/terms.<lang>.html` | The privacy policy and the terms, one per language |
 | `assets/style.css`, `assets/download.js` | The look, and the script that puts the visitor's download first |
 | `generate.py` | The page layouts |

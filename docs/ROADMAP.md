@@ -1073,10 +1073,12 @@ installing on real devices second, hosting last.
         first feedback came on 2026-11-23, three asks. Spanish; a more attractive look (a Kadans palette in place of
         Material's stock colours, then Home, Focus and Budget); and apps of one's choice blocked during focus
         (Android first, after the production launch). Each in its own branch, in that order.
-      - [ ] Production: 12 testers for 14 days, then "Apply for production" (OWNER-CHECKLIST → Subscriptions). Play
-        offered it on 2026-12-16, granted it on 2026-12-19 (the first production release, 1.4.0 code 7, is the owner's to
-        create in Play Console); the owner turned billing on first (the subscription in Play Console, then
+      - [x] Production: 12 testers for 14 days, then "Apply for production" (OWNER-CHECKLIST → Subscriptions). Play
+        offered it on 2026-12-16, granted it on 2026-12-19, and approved the first production release, 1.4.0 code 7, on 2026-12-23: **Kadans is
+        public on Google Play**. Microsoft approved 1.4.0 the same day; the owner turned billing on first (the subscription in Play Console, then
         `BILLING_REQUIRED=true` on 2026-12-18 and a real test purchase the same day: the item under Subscriptions above).
+      - [x] The download page offers the Microsoft Store first for Windows, the `.msi` second (2026-12-23): the Store signs
+        and updates Kadans, where Windows warns about the `.msi`.
 
 - [x] Spanish, the fourth language (2026-11-23): the closed test's testers asked for it. As Latin America writes it
       ("tú", "computadora", "monto", "estado de cuenta"), since its readers are next door and in Mexico and the

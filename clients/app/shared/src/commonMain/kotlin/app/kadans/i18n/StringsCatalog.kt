@@ -479,8 +479,12 @@ data class UpdateStrings(
     /** `%s` = the new version. */
     val availableFormat: String,
     val availableText: String,
+    /** In place of [availableText] where the system's package manager updates Kadans (apt, dnf, zypper). */
+    val availableFromSystem: String,
     val requiredTitle: String,
     val requiredText: String,
+    /** In place of [requiredText], as [availableFromSystem]. */
+    val requiredFromSystem: String,
     val download: String,
     val later: String,
     /** `%s` = this app's version. */

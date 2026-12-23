@@ -103,4 +103,17 @@ server {
     location ~ ^/files/(kadans-linux-amd64\.deb|kadans-linux-x86_64\.rpm|kadans-windows-x64\.msi)$ {
         return 302 https://github.com/andyrub18/kadans/releases/latest/download/$1;
     }
+
+    # The Linux update channels (docs/DEPLOYMENT.md → The Linux update channels): the indexes apt and dnf read are files
+    # of the latest release, signed there; a package is its own version's. The signature is what they trust, not this
+    # address. The public key and the source files are the site's own (site/public/apt, site/public/rpm).
+    location ~ ^/apt/(InRelease|Packages)$ {
+        return 302 https://github.com/andyrub18/kadans/releases/latest/download/apt-$1;
+    }
+    location ~ ^/rpm/repodata/([A-Za-z0-9][A-Za-z0-9._-]*)$ {
+        return 302 https://github.com/andyrub18/kadans/releases/latest/download/rpm-$1;
+    }
+    location ~ ^/(?:apt|rpm)/(v[0-9]+\.[0-9]+\.[0-9]+)/(kadans-linux-amd64\.deb|kadans-linux-x86_64\.rpm)$ {
+        return 302 https://github.com/andyrub18/kadans/releases/download/$1/$2;
+    }
 }

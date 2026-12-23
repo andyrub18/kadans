@@ -75,8 +75,11 @@ fun StartAtLoginSection(startAtLogin: StartAtLogin = koinInject(), updates: AppU
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(u.available(notice.version), color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-            SecondaryButton(onClick = { runCatching { uriHandler.openUri(AppUpdates.DOWNLOAD_PAGE) } }) { Text(u.download) }
+            if (!notice.fromSystem) {
+                SecondaryButton(onClick = { runCatching { uriHandler.openUri(AppUpdates.DOWNLOAD_PAGE) } }) { Text(u.download) }
+            }
         }
+        if (notice.fromSystem) Text(u.availableFromSystem, style = MaterialTheme.typography.bodyMedium)
         notice.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     HorizontalDivider(Modifier.padding(vertical = 8.dp))

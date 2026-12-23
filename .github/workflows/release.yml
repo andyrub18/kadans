@@ -3,7 +3,8 @@ name: Release
 # The desktop app's release (docs/DEPLOYMENT.md → Releasing the desktop app). Pushing the tag v1.2.3, the same as
 # kadans.version in clients/app/gradle.properties, builds the .deb and .rpm on Linux, the .msi and the Microsoft Store's
 # .msix on Windows, and publishes them on a GitHub Release with latest.json, which every installed desktop app reads
-# once a day through https://kadansplanning.com/desktop/latest.json. A pull request that changes this workflow, its
+# once a day through https://kadansplanning.com/desktop/latest.json, and with the indexes of Kadans' apt and dnf
+# repositories, signed in the "release" environment (The Linux update channels). A pull request that changes this workflow, its
 # scripts, the release notes or the desktop app's code builds everything and publishes nothing (its files are the run's
 # artifacts: an installer to try on a real computer before the tag); so does a run started by hand on any branch.
 on:
@@ -16,6 +17,7 @@ on:
       - "clients/app/releases/**"
       - "clients/app/desktopApp/**"
       - "clients/app/shared/src/jvmMain/**"
+      - "deploy/nginx/site-https.conf.template"
   workflow_dispatch:
 
 permissions:
@@ -37,6 +39,7 @@ jobs:
         run: |
           python3 tools/release/test_release.py
           python3 tools/release/test_msix.py
+          python3 tools/release/test_linux_repos.py
       - id: version
         name: The tag is kadans.version
         run: python3 tools/release/release.py version --ref "$GITHUB_REF_NAME" --event "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
@@ -113,10 +116,46 @@ jobs:
           path: out/
           if-no-files-found: error
 
-  publish:
-    name: Publish
+  linux-channels:
+    name: Linux updates (apt, dnf, zypper)
+    needs: linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: out
+      - name: What builds and signs a repository
+        run: sudo apt-get update && sudo apt-get install -y rpm createrepo-c
+      # With a key made here, worth nothing: the real one is only in the "release" environment.
+      - name: Kadans installs, updates and refuses what is not signed, on six distributions
+        run: python3 tools/release/test_linux_channels.py out
+
+  dry-run:
+    name: What a tag would publish
+    if: github.event_name != 'push'
     needs: [version, linux, windows]
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: latest.json, SHA256SUMS and the release's text
+        run: |
+          python3 tools/release/release.py assemble out
+          cat out/latest.json out/SHA256SUMS
+
+  publish:
+    name: Publish
+    if: github.event_name == 'push'
+    needs: [version, linux, linux-channels, windows]
+    runs-on: ubuntu-latest
+    # Holds the key that signs the Linux repositories, for tags only and once the owner approved the run: whoever has
+    # that key can install software as root on every Linux computer with Kadans (DEPLOYMENT → The Linux update channels).
+    environment: release
     permissions:
       contents: write
     steps:
@@ -125,17 +164,24 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: What builds and signs a repository
+        run: sudo apt-get update && sudo apt-get install -y rpm createrepo-c
+      - name: The packages register the channel they are updated from
+        run: python3 tools/release/linux_repos.py channel out
+      - name: The apt and dnf repositories, signed
+        env:
+          KADANS_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
+          KADANS_SIGNING_PASSPHRASE: ${{ secrets.LINUX_SIGNING_PASSPHRASE }}
+        run: python3 tools/release/linux_repos.py publish out
+      # After the signature: it changes the .rpm.
       - name: latest.json, SHA256SUMS and the release's text
         run: python3 tools/release/release.py assemble out
-      - name: The GitHub Release (a tag only; a pull request stops here)
-        if: github.event_name == 'push'
+      - name: The GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
+          shopt -s nullglob # no repository without a key: then these are no files
           gh release create "v$VERSION" --title "Kadans $VERSION" --notes-file out/notes.md --latest \
             out/kadans-linux-amd64.deb out/kadans-linux-x86_64.rpm out/kadans-windows-x64.msi \
-            out/kadans-microsoft-store-x64.msix out/latest.json out/SHA256SUMS
-      - name: What a tag would publish
-        if: github.event_name != 'push'
-        run: cat out/latest.json out/SHA256SUMS
+            out/kadans-microsoft-store-x64.msix out/latest.json out/SHA256SUMS out/apt-* out/rpm-*

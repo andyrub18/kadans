@@ -41,6 +41,14 @@ class AppUpdatesTests {
     }
 
     @Test
+    fun a_notice_says_when_the_system_brings_the_update() {
+        val updates = AppUpdates(currentVersion = "1.0.0")
+
+        assertTrue(updates.read(latest("1.1.0"), "en", fromSystem = true)!!.fromSystem)
+        assertFalse(updates.read(latest("1.1.0"), "en")!!.fromSystem)
+    }
+
+    @Test
     fun the_same_version_or_an_older_one_is_no_notice() {
         val updates = AppUpdates(currentVersion = "1.1.0")
 

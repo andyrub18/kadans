@@ -207,7 +207,8 @@ The desktop installers are built by GitHub, not on your computer (`.github/workf
 3. GitHub → Actions → Release builds the `.deb` and `.rpm` on Ubuntu 22.04, the `.msi` and the Microsoft Store's
    `.msix` on Windows, with Java 25 and the production address, and publishes the GitHub Release "Kadans 1.0.1": the
    three installers under names that never change, `kadans-microsoft-store-x64.msix`, `latest.json` and `SHA256SUMS`
-   (about 20 minutes). The site's download buttons point at it at once; the installed apps see it within a day.
+   (about 20 minutes). The site's download buttons point at it at once; the installed apps see it within a day. Publishing waits for your
+   approval once the `release` environment asks for it (The Linux update channels).
 4. Microsoft Store: Partner Center → Kadans → a new submission → Packages: upload that release's
    `kadans-microsoft-store-x64.msix` (OWNER-CHECKLIST → Microsoft Store). Each submission needs a higher version
    than the last.
@@ -216,7 +217,9 @@ The desktop installers are built by GitHub, not on your computer (`.github/workf
 - **Why 22.04 and Java 25**: a `.deb` lists the libraries of the system that builds it, and 24.04's renamed ones
   (`libasound2t64`) do not exist on Ubuntu 22.04, Debian 12 or Mint 21; the Linux accents need Java 22 or later.
 - **A bad release**: GitHub → Releases → edit it into a pre-release (or delete it), and "latest" is the previous one
-  again; the apps that already installed it keep it until a fixed version with a higher number is out.
+  again; the apps that already installed it keep it until a fixed version with a higher number is out. apt keeps the
+  newer index it has already read, whatever "latest" becomes: the fixed version is the cure, and a pre-release keeps the
+  bad one's files where a deleted release would leave those computers a 404.
 - **Windows** warns that the `.msi`'s publisher is unknown until it is signed (OWNER-CHECKLIST → Client); the Store's
   package installs without a warning, since the Store signs it.
 - **The Store's package** (`tools/release/msix.py`): jpackage's app folder with `AppxManifest.xml` and the logos from
@@ -231,6 +234,69 @@ The desktop installers are built by GitHub, not on your computer (`.github/workf
   are the run's artifacts, an installer to try on a real computer before tagging. Actions → Release → "Run workflow"
   does the same for any branch. Downloading an artifact needs a signed-in GitHub account
   (`gh run download <run id> -n windows` does it from a terminal).
+
+### The Linux update channels
+
+A Kadans installed on Linux is updated with the rest of the system, by apt (Debian, Ubuntu, Mint, Pop!_OS), dnf
+(Fedora) or zypper (openSUSE): the packages register Kadans' repository themselves, as Chrome's and VS Code's do.
+
+- **What a repository is.** A few small files of the GitHub Release, beside the packages: `apt-InRelease` and
+  `apt-Packages`, `rpm-repomd.xml`, its signature and what it lists. `tools/release/linux_repos.py` writes and signs them
+  in the release workflow. The site's nginx sends `https://kadansplanning.com/apt/` and `/rpm/` to the latest release's
+  files, and a package to its own version's. Only the redirect is on the server: GitHub never writes to it.
+- **Why not GitHub Pages**: its terms refuse a site that serves an online business, and its 100 GB a month are some 1,300
+  updates. Releases have no limit on bandwidth.
+- **What the packages install.** `/etc/apt/sources.list.d/kadans.sources` and the key in `/usr/share/keyrings/`;
+  `/etc/yum.repos.d/kadans.repo` (openSUSE: a copy in `/etc/zypp/repos.d/`) and the key in `/etc/pki/rpm-gpg/`. Someone who
+  writes `Enabled: no` (`enabled=0`) keeps it through every update, and apt's file stays deleted once deleted. Removing
+  Kadans takes the channel along. The files are in `clients/app/desktopApp/linux/`.
+- **What is refused.** The index is signed, and names each package's checksum; the `.rpm` is signed too. An index or a
+  package changed on GitHub, or signed by another key, installs nothing. What a signature cannot show is an old index
+  served again: computers would then miss an update, never install something else.
+- **The switch is the public key**, `clients/app/desktopApp/linux/kadans.asc`. Without it, a release has no repository, its
+  packages no channel, and the site says nothing of one. With it, a release that cannot sign stops before publishing.
+- **Checked on every pull request that touches it** (`tools/release/test_linux_channels.py`, with a key made for the run):
+  Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora and openSUSE, each installing, updating, refusing a tampered index, a
+  tampered package and another's signature, with the site's own nginx configuration.
+
+**Whoever has the private key can install software as root on every Linux computer with Kadans.** It is made on your
+computer, backed up offline, and given to GitHub only in the `release` environment, which the publishing job alone may
+read, for a `v*` tag, once you approved that run. Setting it up, once:
+
+1. The key. gpg asks for a passphrase: a long one, kept in your password manager.
+
+   ```bash
+   cd ~/Desktop/Projects/Kadans
+   mkdir -p ~/.kadans && install -d -m 700 ~/.kadans/linux-signing
+   gpg --homedir ~/.kadans/linux-signing --quick-gen-key "Kadans (Linux packages) <support@kadansplanning.com>" rsa4096 sign never
+   gpg --homedir ~/.kadans/linux-signing --armor --export > clients/app/desktopApp/linux/kadans.asc
+   (umask 077; gpg --homedir ~/.kadans/linux-signing --armor --export-secret-keys > ~/.kadans/linux-signing-key.asc)
+   ```
+
+2. The backup: copy `~/.kadans/linux-signing-key.asc` to a USB stick kept away from the computer. Lost, the key cannot be
+   made again, and every Linux computer needs Kadans installed by hand once more.
+3. GitHub → the repository's Settings → Environments → New environment, `release`: Required reviewers, yourself;
+   untick "Allow administrators to bypass"; Deployment branches and tags → Selected → a **tag** rule, `v*`.
+4. Its two secrets (the second command asks for the passphrase):
+
+   ```bash
+   gh secret set LINUX_SIGNING_KEY --env release < ~/.kadans/linux-signing-key.asc
+   gh secret set LINUX_SIGNING_PASSPHRASE --env release
+   ```
+
+5. Commit `kadans.asc` with the site it changes (`python3 site/generate.py`), in the pull request of the next version.
+
+The first release with it, in this order: the server first, with nginx recreated (Updating), since every computer that
+installs the new package asks for `/apt/` or `/rpm/` from then on; then the tag, and your approval of the run (Actions →
+the run → Review deployments); then the site's new words (`git pull` on the server). A Kadans installed before that has
+no channel: its notice sends the person to the download page one last time.
+
+- **Replacing the key, in time**: put both public keys in `kadans.asc` for one release still signed by the old one, then
+  sign the next with the new. (`linux_repos.py` accepts one key today: it needs that change first.)
+- **If it leaks**: delete the two secrets, make a new key (steps 1 to 5) and release a new version with it. Computers with
+  the old key refuse that version, so people install it once from the site, and it brings the new key: say so in the
+  release's notes (the app shows them) and publicly. Until then the old key's holder could only reach someone by also
+  changing the release or the site.
 
 ## Updating
 

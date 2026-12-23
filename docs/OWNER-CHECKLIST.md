@@ -269,7 +269,8 @@ Google Play (sells in Haiti, to Haitian buyers and from a Haitian seller account
       paywall shows the price and the 14-day trial, the trial opens Home, and Settings shows its end date. The admin
       console shows it too (the account's page: "free trial"; Subscriptions at a glance). The first real use of the
       Play Developer API key: a permission error there means Play has not applied the service account's rights yet.
-- [ ] Production access. A personal developer account created after 13 November 2023 must first run a **closed
+- [x] (granted 2026-12-19, by Google's email "Your app has been granted Google Play production access"; nothing is
+      published by itself: the production release is yours to create, below) Production access. A personal developer account created after 13 November 2023 must first run a **closed
       test with at least 12 testers opted in for 14 days in a row** (organization accounts are exempt, but they
       need a company and a D-U-N-S number). The testers never pay: while `BILLING_REQUIRED=false` nobody sees a
       paywall; once it is on, each one signs up and you add them in the admin console (Free accounts → Add accounts…)
@@ -372,6 +373,22 @@ What you chose: the marimba, reminders like an alarm (asked once, with a switch)
       devices table by itself.
 - [x] (2026-11-24: live) The privacy policy says one more thing is kept for a phone (whether its reminders ring
       like an alarm), in the four languages, dated 24 November 2026.
+
+## Linux updates by apt and dnf (2026-12-23)
+
+Kadans on Linux updates with the system's own updates once you have done this, in this order (each step is in DEPLOYMENT
+→ The Linux update channels). Until step 2 nothing changes for anyone.
+
+- [ ] 1. Merge the pull request, then update the server and recreate nginx (it changed): `/apt/` and `/rpm/` answer.
+- [ ] 2. Make the signing key, put its backup on a USB stick kept away from the computer, and its passphrase in your
+      password manager. Whoever has both can install software on your Linux users' computers.
+- [ ] 3. GitHub → Settings → Environments → `release`: you as the reviewer, no administrator bypass, tags `v*` only. Then
+      its two secrets, `LINUX_SIGNING_KEY` and `LINUX_SIGNING_PASSPHRASE`.
+- [ ] 4. The next version's pull request carries the public key (`clients/app/desktopApp/linux/kadans.asc`) and the site's
+      new words. After the tag, GitHub asks you to approve the publishing: Actions → the run → Review deployments.
+- [ ] 5. Once that version is published, `git pull` on the server for the site's words. Install the version once from the
+      site on your own computer (the Kadans you have now has no channel); the one after it arrives with `sudo apt upgrade`,
+      or with the system's updates.
 
 ## Client (Compose Multiplatform)
 

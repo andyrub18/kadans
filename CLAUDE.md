@@ -275,12 +275,17 @@ elsewhere AWT's tray), runs once: a second start, a
 first), and an installed build opens with the session (`startup/StartAtLogin`, `--background`; a Gradle run never does).
 On Linux it types accents with dead keys through Xlib's own input method when the session's (IBus) is not running
 (`desktop/LinuxInputMethod`, before AWT starts), and an installed one checks the site daily for a newer version
-(`updates/AppUpdates`; it never downloads anything). It goes through the computer's proxy and trusts the certificate
+(`updates/AppUpdates`; it never downloads anything; where apt, dnf or zypper brings it, `desktop/LinuxChannel`, the notice
+says so instead of pointing at the download page). It goes through the computer's proxy and trusts the certificate
 authorities Windows trusts beside Java's own (`desktop/DesktopNetwork`): a company network blocks the rest.
 ARCHITECTURE → "The desktop app: in the tray, once". Every app
 reports one version, `kadans.version` in `clients/app/gradle.properties`; a tag `v<that version>` releases the
 desktop installers and the Microsoft Store's `.msix` through `.github/workflows/release.yml` (DEPLOYMENT → Releasing the
-desktop app); the Store's build (`desktop/Distribution`) leaves updates and the start at sign-in to the Store's package. With the API running, `KADANS_API_URL=http://localhost:5199 ./gradlew
+desktop app); the Store's build (`desktop/Distribution`) leaves updates and the start at sign-in to the Store's package. The same release
+is Kadans' signed apt and dnf repository (`tools/release/linux_repos.py`, off until the public key
+`clients/app/desktopApp/linux/kadans.asc` exists; `python3 tools/release/test_linux_channels.py <packages>` tries it with
+Docker on six distributions; DEPLOYMENT → The Linux update channels): never put its private key anywhere but the
+`release` environment, and leave `kadans.sources` unchanged (it is a conffile). With the API running, `KADANS_API_URL=http://localhost:5199 ./gradlew
 :shared:jvmTest` also runs the live checks against it (the hub and its `data.changed`, the desktop's reminders; ~2 min, as `smoke`). The app talks to `http://localhost:5199`
 (desktop; Android emulator uses `10.0.2.2:5199`) – start the backend first. Plain http works in Android debug builds
 only: a release build is https-only and stops without `-Pkadans.apiBaseUrl=https://…` (DEPLOYMENT → Building the apps). `local.properties`

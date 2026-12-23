@@ -15,26 +15,29 @@ import org.koin.compose.koinInject
 
 /**
  * This version is older than the oldest that still works with the server (latest.json's minimumVersion, set by a
- * release that changed the API): asked once per run, with the download page a click away. Only the desktop's update
- * check ever sets it.
+ * release that changed the API): asked once per run, with the download page a click away, or the system's updates named
+ * where they bring Kadans'. Only the desktop's update check ever sets it.
  */
 @Composable
 fun UpdateRequiredDialog(updates: AppUpdates = koinInject()) {
     val notice by updates.available.collectAsState()
     var dismissed by remember { mutableStateOf<String?>(null) }
     val required = notice?.takeIf { it.required && it.version != dismissed } ?: return
-    val u = LocalStrings.current.updates
+    val s = LocalStrings.current
+    val u = s.updates
     val uriHandler = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = { dismissed = required.version },
         title = { Text(u.requiredTitle) },
-        text = { Text(required.notes ?: u.requiredText) },
+        text = { Text(required.notes ?: if (required.fromSystem) u.requiredFromSystem else u.requiredText) },
         confirmButton = {
             TextButton(onClick = {
-                runCatching { uriHandler.openUri(AppUpdates.DOWNLOAD_PAGE) }
+                if (!required.fromSystem) runCatching { uriHandler.openUri(AppUpdates.DOWNLOAD_PAGE) }
                 dismissed = required.version
-            }) { Text(u.download) }
+            }) { Text(if (required.fromSystem) s.ok else u.download) }
         },
-        dismissButton = { TextButton(onClick = { dismissed = required.version }) { Text(u.later) } },
+        dismissButton = if (required.fromSystem) null else {
+            { TextButton(onClick = { dismissed = required.version }) { Text(u.later) } }
+        },
     )
 }

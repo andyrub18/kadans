@@ -2,8 +2,10 @@ package app.kadans.updates
 
 import app.kadans.desktop.DesktopNetwork
 import app.kadans.desktop.Distribution
+import app.kadans.desktop.LinuxChannel
 import app.kadans.desktop.openInBrowser
 import app.kadans.i18n.LanguageController
+import app.kadans.i18n.UpdateStrings
 import app.kadans.notifications.FreedesktopNotifications
 import app.kadans.notifications.notificationIcon
 import app.kadans.notifications.showSystemNotification
@@ -61,8 +63,9 @@ private const val DOWNLOAD = "download"
  * The installed desktop app's update check (ARCHITECTURE → "The desktop app: in the tray, once"), started by its main.
  * A dev run (`./gradlew :desktopApp:run`) never asks: it is built from the newest code there is, nor the Microsoft Store's
  * package: the Store updates it. A version is announced
- * once, by a notification whose click (or its "Download" button on Linux) opens the download page; Settings → This
- * computer shows it for as long as it is out.
+ * once, by a notification whose click (or its "Download" button on Linux) opens the download page; where the system's
+ * package manager brings it ([LinuxChannel]), it says so and there is nothing to press. Settings → This computer shows
+ * it for as long as it is out.
  */
 fun startUpdateChecks() {
     if (System.getProperty("jpackage.app-path").isNullOrBlank() || Distribution.microsoftStore) return
@@ -74,7 +77,7 @@ fun startUpdateChecks() {
         delay(FIRST_CHECK)
         while (isActive) {
             val language = koin.get<LanguageController>().language.value.tag
-            val notice = updates.read(check.fetch(), language)
+            val notice = updates.read(check.fetch(), language, fromSystem = LinuxChannel.active())
             AppUpdates.toAnnounce(notice, settings.getStringOrNull(ANNOUNCED))?.let {
                 announce(it)
                 settings.putString(ANNOUNCED, it.version)
@@ -87,11 +90,18 @@ fun startUpdateChecks() {
 private fun announce(notice: UpdateNotice) {
     val s = currentAppStrings().updates
     val title = if (notice.required) s.requiredTitle else s.available(notice.version)
-    val body = notice.notes ?: if (notice.required) s.requiredText else s.availableText
-    val open = { runCatching { openInBrowser(AppUpdates.DOWNLOAD_PAGE) } }
+    val body = announcement(notice, s)
     val linux = DesktopReminderNotices.session?.takeIf { it.clickable }
-    val shown = linux?.show(title, body, notificationIcon, listOf(DOWNLOAD to s.download)) { key ->
-        if (key == DOWNLOAD || key == FreedesktopNotifications.DEFAULT) open()
+    val shown = if (notice.fromSystem) linux?.show(title, body, notificationIcon)
+    else linux?.show(title, body, notificationIcon, listOf(DOWNLOAD to s.download)) { key ->
+        if (key == DOWNLOAD || key == FreedesktopNotifications.DEFAULT) runCatching { openInBrowser(AppUpdates.DOWNLOAD_PAGE) }
     }
     if (shown == null) showSystemNotification(title, body)
+}
+
+/** What is new, when the release says so; how the update comes, always said when the system brings it. */
+internal fun announcement(notice: UpdateNotice, s: UpdateStrings): String = when {
+    notice.fromSystem -> listOfNotNull(notice.notes, if (notice.required) s.requiredFromSystem else s.availableFromSystem)
+        .joinToString(" ")
+    else -> notice.notes ?: if (notice.required) s.requiredText else s.availableText
 }

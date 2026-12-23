@@ -263,28 +263,20 @@ A Kadans installed on Linux is updated with the rest of the system, by apt (Debi
 computer, backed up offline, and given to GitHub only in the `release` environment, which the publishing job alone may
 read, for a `v*` tag, once you approved that run. Setting it up, once:
 
-1. The key. gpg asks for a passphrase: a long one, kept in your password manager.
+1. GitHub → the repository's Settings → Environments → New environment, `release`: Required reviewers, yourself; untick
+   "Allow administrators to bypass"; Deployment branches and tags → Selected → a **tag** rule, `v*`; then Save protection
+   rules (that section has a button of its own).
+2. The key. The script makes it with a passphrase of its own, which it shows once and asks to paste back from your
+   password manager; it opens the backup with it and signs, as a release will, and only then gives both to GitHub and
+   writes the public key. An earlier key is set aside in `~/.kadans`, not deleted.
 
    ```bash
-   cd ~/Desktop/Projects/Kadans
-   mkdir -p ~/.kadans && install -d -m 700 ~/.kadans/linux-signing
-   gpg --homedir ~/.kadans/linux-signing --quick-gen-key "Kadans (Linux packages) <support@kadansplanning.com>" rsa4096 sign never
-   gpg --homedir ~/.kadans/linux-signing --armor --export > clients/app/desktopApp/linux/kadans.asc
-   (umask 077; gpg --homedir ~/.kadans/linux-signing --armor --export-secret-keys > ~/.kadans/linux-signing-key.asc)
+   cd ~/Desktop/Projects/Kadans && bash tools/release/new_signing_key.sh
    ```
 
-2. The backup: copy `~/.kadans/linux-signing-key.asc` to a USB stick kept away from the computer. Lost, the key cannot be
+3. The backup: copy `~/.kadans/linux-signing-key.asc` to a USB stick kept away from the computer. Lost, the key cannot be
    made again, and every Linux computer needs Kadans installed by hand once more.
-3. GitHub → the repository's Settings → Environments → New environment, `release`: Required reviewers, yourself;
-   untick "Allow administrators to bypass"; Deployment branches and tags → Selected → a **tag** rule, `v*`.
-4. Its two secrets (the second command asks for the passphrase):
-
-   ```bash
-   gh secret set LINUX_SIGNING_KEY --env release < ~/.kadans/linux-signing-key.asc
-   gh secret set LINUX_SIGNING_PASSPHRASE --env release
-   ```
-
-5. Commit `kadans.asc` with the site it changes (`python3 site/generate.py`), in the pull request of the next version.
+4. Commit `kadans.asc` with the site it changes (`python3 site/generate.py`), in the pull request of the next version.
 
 The first release with it, in this order: the server first, with nginx recreated (Updating), since every computer that
 installs the new package asks for `/apt/` or `/rpm/` from then on; then the tag, and your approval of the run (Actions →
@@ -293,7 +285,7 @@ no channel: its notice sends the person to the download page one last time.
 
 - **Replacing the key, in time**: put both public keys in `kadans.asc` for one release still signed by the old one, then
   sign the next with the new. (`linux_repos.py` accepts one key today: it needs that change first.)
-- **If it leaks**: delete the two secrets, make a new key (steps 1 to 5) and release a new version with it. Computers with
+- **If it leaks**: delete the two secrets, make a new key (steps 2 to 4) and release a new version with it. Computers with
   the old key refuse that version, so people install it once from the site, and it brings the new key: say so in the
   release's notes (the app shows them) and publicly. Until then the old key's holder could only reach someone by also
   changing the release or the site.

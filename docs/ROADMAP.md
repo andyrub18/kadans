@@ -1245,8 +1245,11 @@ installing on real devices second, hosting last.
         dnf through GitHub's real addresses; the app's tests (620). Not checked: GitHub's own run of the workflow (its
         pull request does it), a desktop's update window (GNOME Software, COSMIC Store), the app's new notice on a
         screen, a native reading of its Kreyòl and Spanish.
-      - [x] Merged (#136) and on the server, 2026-12-23. The owner made the key (RSA 4096, `03FA 8EA1 54E6 5D53 8803  BD1D
-        A065 3A55 EF54 B200`) and gave it to the `release` environment.
+      - [x] Merged (#136) and on the server, 2026-12-23. The owner made the key and gave it to the `release` environment.
+        The first run of `v1.4.1` stopped at the signature, publishing nothing: the passphrase saved was not that key's. A
+        new key (RSA 4096, `8B0B 140A F94F D739 48D2  C5E6 C941 24B4 E595 3F8B`) made by
+        `tools/release/new_signing_key.sh`, which has the passphrase pasted back and tries the backup before GitHub gets
+        either. No published version knew the first one.
       - [ ] Version 1.4.1, the first with the channel (prepared 2026-12-23): the public key, the download page's words, and
         nothing else, so no upload to Google Play or the Microsoft Store. Its notes say to install it once by hand on
         Linux. Left: the environment's reviewer, the tag, the server's `git pull` after the release (OWNER-CHECKLIST →

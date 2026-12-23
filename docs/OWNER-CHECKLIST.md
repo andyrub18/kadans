@@ -381,11 +381,12 @@ Kadans on Linux updates with the system's own updates once you have done this, i
 
 - [x] 1. Merge the pull request (#136), then update the server and recreate nginx (it changed): `/apt/` and `/rpm/` answer
       (2026-12-23).
-- [ ] 2. (the key is made, 2026-12-23: tick this once its backup is on the USB stick) Make the signing key, put its backup on a USB stick kept away from the computer, and its passphrase in your
+- [ ] 2. (the key is made, 2026-12-23, `8B0B 140A … E595 3F8B`; the first one's passphrase was lost. Tick this once **its** backup is
+      on the USB stick) Make the signing key, put its backup on a USB stick kept away from the computer, and its passphrase in your
       password manager. Whoever has both can install software on your Linux users' computers.
-- [ ] 3. GitHub → Settings → Environments → `release`: you as the reviewer, no administrator bypass, tags `v*` only. Then
+- [x] 3. GitHub → Settings → Environments → `release`: you as the reviewer, no administrator bypass, tags `v*` only. Then
       its two secrets, `LINUX_SIGNING_KEY` and `LINUX_SIGNING_PASSPHRASE`. Done 2026-12-23: the environment, the `v*` rule
-      and both secrets. **Missing, before the tag**: the reviewer and the administrator bypass.
+      and both secrets, then the reviewer and no bypass (checked).
 - [ ] 4. The next version's pull request (1.4.1) carries the public key (`clients/app/desktopApp/linux/kadans.asc`) and the site's
       new words. Merge it, tag `v1.4.1` (DEPLOYMENT → Releasing the desktop
       app), and GitHub asks you to approve the publishing: Actions → the run → Review deployments.

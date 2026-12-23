@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -226,11 +227,14 @@ class Signer:
         run(*self.gpg, "-u", self.key, "--digest-algo", "SHA512", *how, "-o", target, source)
 
     def sign_rpm(self, rpm):
-        command = (f"{shutil.which('gpg')} gpg --homedir {self.home} --batch --no-verbose --no-armor --pinentry-mode loopback "
-                   f"--passphrase-file {self.passphrase} --digest-algo sha256 --no-secmem-warning -u {self.key} "
-                   "-sbo %{__signature_filename} %{__plaintext_filename}")
+        # rpm's own signing command, with a gpg that knows this key: how rpm writes that command changes between its
+        # versions (rpm 6 no longer names the program twice), so it is not written here.
+        gpg = self.home / "gpg"
+        gpg.write_text("#!/bin/sh\nexec " + shlex.join(str(part) for part in [shutil.which("gpg"), *self.gpg[1:]]) + ' "$@"\n')
+        gpg.chmod(0o700)
+        run("rpmsign", "--delsign", rpm) # one signature, this key's: rpm 6 would add it beside another
         run("rpmsign", "--define", f"_gpg_name {self.key}", "--define", f"_gpg_path {self.home}",
-            "--define", f"__gpg_sign_cmd {command}", "--addsign", rpm)
+            "--define", "_openpgp_sign gpg", "--define", f"__gpg {gpg}", "--addsign", rpm)
 
     def check(self, *files):
         run("gpgv", "--keyring", self.keyring, *files)

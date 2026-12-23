@@ -30,11 +30,11 @@ public sealed class AdminAccountsTests : IAsyncDisposable
         await connection.DisposeAsync();
     }
 
-    private async Task<string> UserAsync(string username, string? email, int day, string? password = "Secret123!")
+    private async Task<string> UserAsync(string username, string? email, int day, string? password = "Secret123!", string? name = null)
     {
         await using var scope = services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = new ApplicationUser { UserName = username, Email = email, CreatedAt = Start.AddDays(day) };
+        var user = new ApplicationUser { UserName = username, Email = email, DisplayName = name, CreatedAt = Start.AddDays(day) };
         var created = password is null ? await users.CreateAsync(user) : await users.CreateAsync(user, password);
         await Assert.That(created.Succeeded).IsTrue();
         return user.Id;
@@ -70,6 +70,19 @@ public sealed class AdminAccountsTests : IAsyncDisposable
         await Assert.That((await SearchAsync("  ERR  ")).Select(a => a.Username)).IsEquivalentTo(["pierre"]);
         await Assert.That((await SearchAsync("gmail")).Select(a => a.Username)).IsEquivalentTo(["jean"]);
         await Assert.That(await SearchAsync("nobody")).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_person_is_found_by_their_name_its_words_in_any_order()
+    {
+        // As Google sign-in makes them: the address is the username, the name is the display name.
+        await UserAsync("mj1990@gmail.com", "mj1990@gmail.com", 1, password: null, name: "Marie Joseph");
+        await UserAsync("mlouis@gmail.com", "mlouis@gmail.com", 2, password: null, name: "Marie Louis");
+
+        await Assert.That((await SearchAsync("marie")).Select(a => a.Username)).IsEquivalentTo(["mlouis@gmail.com", "mj1990@gmail.com"]);
+        await Assert.That((await SearchAsync("joseph  marie")).Select(a => a.Username)).IsEquivalentTo(["mj1990@gmail.com"]);
+        await Assert.That((await SearchAsync("marie mj1990")).Select(a => a.Username)).IsEquivalentTo(["mj1990@gmail.com"]);
+        await Assert.That(await SearchAsync("joseph louis")).IsEmpty();
     }
 
     [Test]

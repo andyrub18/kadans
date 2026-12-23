@@ -44,6 +44,17 @@ public sealed class OptionsAndTextTests
     }
 
     [Test]
+    public async Task An_account_takes_one_line_of_a_menu_and_a_google_address_is_written_once()
+    {
+        await Assert.That(Text.AccountLine("marie", "Marie Joseph", "m@example.com", 80)).IsEqualTo("marie  [grey]Marie Joseph  m@example.com[/]");
+        await Assert.That(Text.AccountLine("mj@gmail.com", "Marie Joseph", "MJ@gmail.com", 80)).IsEqualTo("mj@gmail.com  [grey]Marie Joseph[/]");
+        await Assert.That(Text.AccountLine("marie", null, null, 80)).IsEqualTo("marie");
+        await Assert.That(Text.AccountLine("marie", "Marie Joseph", "m@example.com", 14)).IsEqualTo("marie  [grey]Marie …[/]");
+        await Assert.That(Text.AccountLine("a-very-long-username", "Marie", null, 10)).IsEqualTo("a-very-lo…");
+        await Assert.That(Text.AccountLine("ma[red]", "[bold]", null, 80)).IsEqualTo("ma[[red]]  [grey][[bold]][/]");
+    }
+
+    [Test]
     public async Task A_subscription_state_reads_in_words()
     {
         await Assert.That(Text.State("GracePeriod")).IsEqualTo("grace period (the store retries a payment)");

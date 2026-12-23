@@ -345,7 +345,10 @@ sessions of its own to protect, for the most powerful account; Grafana, the one 
 tunnel. The console keeps its session in memory only, refreshes it once when the access token runs out, and revokes
 it on leaving, Ctrl+C included; it reaches production over https only. Whatever a person wrote (a username, a
 display name) is printed through `Text.Safe`: never Spectre markup, and without control or format characters, so a
-name cannot write escape codes or a right-to-left override into the admin's terminal. Deactivation, which the console
+name cannot write escape codes or a right-to-left override into the admin's terminal. The search reads the display name
+too: an account made by Google sign-in has the address as its username, so the name is what an admin knows. A menu is
+never taller than the window nor its lines wider (`AdminConsole.Lines`, `Text.AccountLine`): a taller one loses its top,
+the chosen line with it. Deactivation, which the console
 cannot undo, asks for the username typed out, and the signed-in admin is never offered their own.
 
 ### Account deletion: closed now, erased after 7 days

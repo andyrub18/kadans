@@ -150,7 +150,7 @@ internal static class UserRoutes
                     ) =>
                     (await service.Search(search, page, pageSize, cancellationToken)).ToHttp(context))
                 .WithName("UsersList")
-                .WithSummary("Admin: the accounts, newest first, or those whose username or email holds the search")
+                .WithSummary("Admin: the accounts, newest first, or those whose username, email or name holds the search")
                 .WithDescription("For the admin console. Each account's sign-up date, whether its address is confirmed, whether it is deactivated, an admin, or closed and waiting to be erased. Never a hash or a token.")
                 .ProducesProblem(StatusCodes.Status400BadRequest)
                 .ProducesProblem(StatusCodes.Status403Forbidden);

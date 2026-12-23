@@ -19,6 +19,9 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
     private const string Quit = "Sign out and quit";
     private const string Back = "Back";
 
+    /// <summary>A phone standing at the paywall does not notice by itself that its account became free.</summary>
+    private const string LetIn = "[grey]On the phone: open Kadans again, or tap \"Restore my purchase\" on the paywall.[/]";
+
     public async Task<int> RunAsync(CancellationToken cancellationToken)
     {
         console.Write(new Rule("[bold]Kadans admin[/]").LeftJustified());
@@ -38,7 +41,7 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
                     switch (choice)
                     {
                         case Find:
-                            var search = console.Prompt(new TextPrompt<string>("Username or email, or a piece of it:").AllowEmpty());
+                            var search = console.Prompt(new TextPrompt<string>("Name, username or email, or a piece of it:").AllowEmpty());
                             await BrowseAsync(string.IsNullOrWhiteSpace(search) ? null : search.Trim(), cancellationToken);
                             break;
                         case Recent:
@@ -112,7 +115,8 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
             var accounts = await api.AccountsAsync(search, page, PageSize, cancellationToken);
             if (accounts.Count == 0)
             {
-                console.MarkupLine(page == 1 ? "No account found." : "No more accounts.");
+                console.MarkupLine(page > 1 ? "No more accounts."
+                    : "No account found. [grey]Someone has one only once they signed up, or signed in with Google a first time.[/]");
                 if (page == 1)
                     return;
                 page--;
@@ -129,7 +133,7 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
                 choices.Add(new Pick("Previous page"));
             choices.Add(new Pick(Back));
 
-            var pick = console.Prompt(new SelectionPrompt<Pick>().Title("Open an account:").PageSize(PageSize + 4).UseConverter(p => p.Label).AddChoices(choices));
+            var pick = console.Prompt(new SelectionPrompt<Pick>().Title("Open an account:").PageSize(Lines).UseConverter(p => p.Label).AddChoices(choices));
             switch (pick.Label)
             {
                 case "Next page":
@@ -170,7 +174,7 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
                 {
                     case makeFree:
                         await api.AddFreeAccountAsync(account.Username, cancellationToken);
-                        console.MarkupLine($"[green]{Text.Safe(account.Username)}'s phones are free now.[/]");
+                        console.MarkupLine($"[green]{Text.Safe(account.Username)}'s phones are free now.[/] {LetIn}");
                         break;
                     case notFree:
                         if (console.Confirm($"{Text.Safe(account.Username)}'s phones will need a subscription. Go on?", defaultValue: false))
@@ -229,12 +233,14 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
             {
                 case add:
                     var names = Text.Names(console.Prompt(new TextPrompt<string>("Usernames or confirmed emails, separated by spaces or commas:").AllowEmpty()));
+                    var anyAdded = false;
                     foreach (var name in names)
                     {
                         try
                         {
                             var added = await api.AddFreeAccountAsync(name, cancellationToken);
                             console.MarkupLine($"[green]✓[/] {Text.Safe(name)}: free now ({Text.Safe(added.Username)})");
+                            anyAdded = true;
                         }
                         catch (SessionEndedException)
                         {
@@ -245,12 +251,14 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
                             console.MarkupLine($"[red]✗[/] {Text.Safe(name)}: {Text.Safe(e.Message)}");
                         }
                     }
+                    if (anyAdded)
+                        console.MarkupLine(LetIn);
                     break;
                 case remove:
                     var chosen = console.Prompt(new MultiSelectionPrompt<FreeAccount>()
                         .Title("Which ones? ([grey]space[/] to choose, [grey]enter[/] when done)")
                         .NotRequired()
-                        .PageSize(20)
+                        .PageSize(Lines)
                         .UseConverter(FreeLabel)
                         .AddChoices(free));
                     if (chosen.Count == 0 || !console.Confirm($"Remove {chosen.Count} from the free accounts? Their phones will need a subscription.", defaultValue: false))
@@ -295,12 +303,13 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
     private static Table AccountsTable(List<Account> accounts, HashSet<string> free, int page)
     {
         var table = new Table().Border(TableBorder.Rounded).Title(page > 1 ? $"page {page}" : string.Empty)
-            .AddColumn("Username").AddColumn("Email").AddColumn("Signed up").AddColumn("Phones").AddColumn("Account");
+            .AddColumn("Username").AddColumn("Name").AddColumn("Email").AddColumn("Signed up").AddColumn("Phones").AddColumn("Account");
         foreach (var a in accounts)
         {
             table.AddRow(
                 Text.Safe(a.Username) + (a.IsAdmin ? " [blue](admin)[/]" : string.Empty),
-                EmailCell(a),
+                NameCell(a.DisplayName),
+                EmailCell(a.Email, a.EmailConfirmed, a.Username),
                 Text.Day(a.CreatedAt),
                 free.Contains(a.Id) ? "[green]free[/]" : "[grey]–[/]",
                 StateCell(a));
@@ -312,7 +321,7 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
     {
         var grid = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(2)).AddColumn();
         grid.AddRow("[grey]Username[/]", Text.Safe(a.Username) + (a.IsAdmin ? " [blue](admin)[/]" : string.Empty));
-        grid.AddRow("[grey]Email[/]", EmailCell(a));
+        grid.AddRow("[grey]Email[/]", EmailCell(a.Email, a.EmailConfirmed));
         if (!string.IsNullOrWhiteSpace(a.DisplayName))
             grid.AddRow("[grey]Name[/]", Text.Safe(a.DisplayName));
         grid.AddRow("[grey]Signed up[/]", Text.When(a.CreatedAt));
@@ -330,36 +339,49 @@ internal sealed class AdminConsole(IAnsiConsole console, AdminApi api, string de
         return new Panel(grid).Header(Text.Safe(a.Username)).Border(BoxBorder.Rounded);
     }
 
-    private static string EmailCell(Account a) =>
-        a.Email is null ? "[grey]–[/]" : Text.Safe(a.Email) + (a.EmailConfirmed ? string.Empty : " [yellow](not confirmed)[/]");
+    /// <summary>The address; next to a username that is the same address (Google sign-in), not written twice.</summary>
+    private static string EmailCell(string? email, bool confirmed, string? username = null) =>
+        email is null ? "[grey]–[/]"
+        : (Text.SameAs(email, username) ? "[grey]the same[/]" : Text.Safe(email)) + (confirmed ? string.Empty : " [yellow](not confirmed)[/]");
+
+    private static string NameCell(string? name) => string.IsNullOrWhiteSpace(name) ? "[grey]–[/]" : Text.Safe(name);
 
     private static string StateCell(Account a) =>
         a.EraseAfter is { } erase ? $"[red]closed, erased {Text.Day(erase)}[/]"
         : !a.IsActive ? "[red]deactivated[/]"
         : "[green]active[/]";
 
-    private static string AccountLabel(Account a) =>
-        Text.Safe(a.Username) + (a.Email is null ? string.Empty : $" [grey]{Text.Safe(a.Email)}[/]");
+    private string AccountLabel(Account a) => Text.AccountLine(a.Username, a.DisplayName, a.Email, LineWidth);
 
-    private static string FreeLabel(FreeAccount f) =>
-        f.Username is null ? $"[grey](account gone) {Text.Safe(f.UserId)}[/]" : Text.Safe(f.Username) + (f.Email is null ? string.Empty : $" [grey]{Text.Safe(f.Email)}[/]");
+    private string FreeLabel(FreeAccount f) =>
+        f.Username is null ? $"[grey](account gone) {Text.Safe(f.UserId)}[/]" : Text.AccountLine(f.Username, f.DisplayName, f.Email, LineWidth);
 
     private static Table FreeTable(List<FreeAccount> free)
     {
         var table = new Table().Border(TableBorder.Rounded).Title($"{free.Count} free account{(free.Count == 1 ? string.Empty : "s")}")
-            .AddColumn("Username").AddColumn("Email").AddColumn("Free since");
+            .AddColumn("Username").AddColumn("Name").AddColumn("Email").AddColumn("Free since");
         foreach (var f in free)
         {
             table.AddRow(
                 f.Username is null ? "[grey](account gone)[/]" : Text.Safe(f.Username),
-                f.Email is null ? "[grey]–[/]" : Text.Safe(f.Email) + (f.EmailConfirmed ? string.Empty : " [yellow](not confirmed)[/]"),
+                NameCell(f.DisplayName),
+                EmailCell(f.Email, f.EmailConfirmed, f.Username),
                 Text.Day(f.AddedAt));
         }
         return table;
     }
 
     private string Choose(string title, IEnumerable<string> choices) =>
-        console.Prompt(new SelectionPrompt<string>().Title(title).AddChoices(choices));
+        console.Prompt(new SelectionPrompt<string>().Title(title).PageSize(Lines).AddChoices(choices));
+
+    /// <summary>
+    /// The lines a menu may take: its title, the blank lines and "more choices" need the rest of the window. A menu
+    /// taller than the window loses its top, the chosen line with it (an editor's terminal is often 15 lines).
+    /// </summary>
+    private int Lines => Math.Clamp(console.Profile.Height - 6, 3, PageSize + 4);
+
+    /// <summary>What fits beside a menu's arrow and tick box: a line that wraps would make the menu too tall again.</summary>
+    private int LineWidth => Math.Max(20, console.Profile.Width - 8);
 
     private void Error(string message) => console.MarkupLine($"[red]{Text.Safe(message)}[/]");
 

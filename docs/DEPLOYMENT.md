@@ -428,7 +428,9 @@ service account) and the same URL as audience.
 ### Free accounts
 
 Some accounts get their phones free, with no store involved: the closed test's testers, the account Google's
-reviewers sign in with (Play Console → App access), family. The person signs up (and confirms their address) first;
+reviewers sign in with (Play Console → App access), family. The person signs up (and confirms their address) first, or
+signs in with Google once: that creates the account, its username the Gmail address, even though the paywall is what
+they see next;
 then an admin adds them in the admin console (below): **Free accounts → Add accounts…**, several at once
 ("marie, jean, rose"), or from an account's own page. A username always finds its account; an address only once it is
 confirmed, since anyone can sign up with an address that is not theirs.
@@ -452,7 +454,8 @@ dotnet run --project tools/Kadans.Admin                                   # prod
 dotnet run --project tools/Kadans.Admin -- --api http://localhost:5199    # a server on this machine
 ```
 
-- **Find accounts / Newest accounts**: by a piece of the username or address, newest first, a page of 20 at a time:
+- **Find accounts / Newest accounts**: by a piece of the name, username or address (several words in any order, each
+  found somewhere: "joseph marie"), newest first, a page of 20 at a time:
   each one's sign-up date, whether its address is confirmed, whether it is an admin, free, deactivated, or closed and
   waiting to be erased. An account's page adds how it signs in, how its phones stand (in, or the paywall) and its
   subscription as the store reports it; from there, make its phones free or not, or deactivate it.

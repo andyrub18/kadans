@@ -174,7 +174,7 @@ Security notes: MFA challenge tokens use audience `<Jwt:Audience>:mfa` so the be
       (income/expense/transfer with rate pre-fill, repeat switch on the recurrence engine),
       trilingual like everything else
 
-## Phase 8 – V1: screens first, then release hardening (current)
+## Phase 8 – V1: screens first, then release hardening (public in both stores since 2026-12-23)
 
 Every feature phase is done. Order agreed 2026-09-17: what the owner sees and feels comes first,
 installing on real devices second, hosting last.
@@ -1266,6 +1266,82 @@ installing on real devices second, hosting last.
 Nice-to-have hardening
 
 - [ ] Integration tests with Testcontainers (Phase 3 leftover); unit tests for Identity and Notifications
+
+## Phase 9 – To V2: money the way people hold it, and a quieter focus (current)
+
+Written 2026-12-24, from a user's feedback on the budget (2026-12-09: several banks, cash, mobile money, and lending
+between friends) and a closed tester's ask (blocking apps). The owner agreed to the order the same day. Each step is a
+version of its own, useful without the next; its screens are shown to the owner before they are built. V2 is the last
+step, not one big release.
+
+**For every step:** phones update when they like, so the 1.4 apps must keep working. A new idea is a new field, never a
+new value of an existing enum (`AccountType`: a 1.4 app that met an unknown one could not read the budget at all), and a
+field an older app does not send leaves what is stored as it is. No new request for the budget screen
+(`/budget/overview`). "Export my data", the four languages and the smoke script follow each step.
+
+### Step 1 (1.5.0) – Money to spend, money set aside
+
+- [ ] Each account says what its money is for: **to spend** or **savings** (not to be touched). It is asked when the
+      account is made and can be changed later. It is apart from the account's type, which says where the money is: a
+      bank account can be savings, which today's "Savings" type cannot say without losing "Bank".
+      - Accounts there already: those of the "Savings" type become savings, every other one to spend.
+      - Words: "To spend", not "Checking", an American bank's word that cash and mobile money do not fit.
+- [ ] A "Show" filter over the balance: All, To spend, Savings (Debts with step 2). The balance and the accounts follow
+      it, and the device remembers it. The month's money in and out stays whole.
+
+### Step 2 (1.6.0) – Who owes whom
+
+Possible today by hand, as the user does it: an account per person, and a transfer to it when lending. It works because a
+transfer is neither income nor an expense, but it is slow to do, and what others owe swells the balance.
+
+- [ ] A person's account, in one currency like any other: above zero they owe me, below zero I owe them. Built on accounts
+      and transfers, not a second ledger. A debt that is older than Kadans starts with its amount and its direction,
+      never a minus sign to type.
+- [ ] "I lent", "I borrowed", "They paid me back", "I paid back": the person (new or known), the amount, the account the
+      money left or entered. Kadans makes the person's account and the transfer. Paying back in another currency is the
+      exchange that transfers already do.
+- [ ] Debts in the filter: "Owed to me" and "I owe", each with its total, then the people. A person opens on their
+      movements. Settled people step aside and come back with the next loan.
+- [ ] A debt given up: the rest becomes an expense, or an income when it was mine.
+- [ ] The balance never counts debts (decided by the owner, 2026-12-24): "All" is the money I hold, to spend and savings,
+      with "Owed to me" and "I owe" on a line of their own.
+- [ ] Privacy: the names are other people's. Never logged, never in a notification, exported and erased with the account;
+      check whether the privacy policy says it.
+- [ ] Later, if asked: a date to pay back with a reminder; interest. Not planned: the other person seeing the debt in
+      their own Kadans.
+
+### Step 3 (1.7.0) – Categories: sub-categories, and one's own list from Excel
+
+In this order: the list brings sub-categories, and a list brought in wrong must be easy to put right.
+
+- [ ] Rename and archive a category in the app. The server does it already; no screen offers it.
+- [ ] Sub-categories, one level only (Food → Groceries, Restaurant), of the same kind (income or expense) as their parent.
+      A movement goes on either. A parent's total holds its sub-categories', shown under it on a tap.
+      - Limits: a parent's limit counts its sub-categories' spending, and a sub-category can have its own. One expense
+        can then reach two limits: the alerts (`CategoryLimitAlerts`) must look at both.
+      - An existing category can be moved under another, its movements with it. A 1.4 app shows them all as one flat list.
+- [ ] Bring in a list of categories: an Excel workbook (.xlsx) or CSV, desktop and Android. The columns are name, parent
+      and kind, guessed and confirmed as a bank statement's are; a list of names alone is enough. The person checks the
+      list before anything is kept, and a name already there is skipped.
+      - Read on the device; only the lines kept are sent, in one request. Kadans recognises a workbook today but cannot
+        read one: the reader is new, and the file is never trusted (a cap on its unzipped size, no formula run, nothing
+        fetched).
+      - [ ] First: the Excel list the owner will provide, to see how it is laid out.
+      - [ ] Later: the same reader for a bank statement in Excel, which must be saved as CSV today.
+
+### Step 4 (2.0.0) – Blocking chosen apps during focus
+
+- [ ] Blocking chosen apps during focus (a closed tester's ask, 2026-11-23; planned with the owner for after the launch).
+      Android first. While a focus phase counts down, opening an app from the person's own list shows a Kadans screen in
+      front of it: the time left, a way back. A help to keep a decision, not a lock: the person can always get past it.
+      - Off by default, turned on beside "Do Not Disturb during focus", whose timetable it follows (`quiet/FocusQuiet`:
+        whichever device started the session). The list of apps stays on the phone: never sent, never logged.
+      - Android's "usage access" and "display over other apps", not an accessibility service: less power over the phone,
+        and a lighter review by Google.
+      - [ ] First, before any code: Google Play's current rules on those permissions, and on seeing which apps are
+        installed. Then the screens shown to the owner.
+      - [ ] Google's rules can be read at any time during steps 1 to 3: if they refuse it, V2 is steps 1 to 3.
+- [ ] V2 in the stores: the description, the pictures and the website show the budget's new screens and the blocking.
 
 ## Fixed along the way
 

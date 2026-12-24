@@ -3,8 +3,8 @@
 Personal "life cadence" app: scheduled & recurring tasks with attached Pomodoro sessions,
 notifications, and a personal budget (multi-currency: HTG, USD, EUR, CAD, DOP, MXN; each account in its own). Backend is ASP.NET Core
 (.NET 10) + Postgres; the client is a Compose Multiplatform app (Android, iOS, desktop) in
-`clients/app`. All feature phases are done; the project is in V1 release hardening (see
-`docs/ROADMAP.md`, Phase 8).
+`clients/app`. V1 is public in Google Play and the Microsoft Store since 2026-12-23; the work now is
+the road to V2 (see `docs/ROADMAP.md`, Phase 9).
 
 Read `docs/ARCHITECTURE.md` (target design and the rules that keep it a modular monolith) and
 `docs/ROADMAP.md` (phases, known bugs, what is next) before making structural changes.
